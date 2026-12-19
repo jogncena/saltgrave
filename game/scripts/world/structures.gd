@@ -154,14 +154,20 @@ static func rock_wall(parent: Node3D, a: Vector3, b: Vector3, height: float) -> 
 		var body := _body(parent, p)
 		var w := randf_range(3.6, 4.6)
 		var h := height * randf_range(0.85, 1.15)
-		var m: Node3D = AssetLib.instance_model(kit[randi() % kit.size()]) if not kit.is_empty() else null
-		if m:
-			body.add_child(m)
-			var box := _mesh_aabb(m)
-			if box.size.y > 0.01:
-				m.scale = Vector3(w / maxf(box.size.x, 0.1), h / box.size.y, w / maxf(box.size.z, 0.1))
-				m.position.y = -box.position.y * m.scale.y - 0.4
-			m.rotation.y = randf() * TAU
+		if not kit.is_empty():
+			# Felsen gestapelt statt gestreckt: gleichmäßig skaliert, leicht gekippt
+			var y_acc := -0.4
+			var guard := 0
+			while y_acc < h - 0.8 and guard < 6:
+				guard += 1
+				var m := AssetLib.instance_model(kit[randi() % kit.size()])
+				body.add_child(m)
+				var box := _mesh_aabb(m)
+				var k := w / maxf(maxf(box.size.x, box.size.z), 0.1) * randf_range(0.85, 1.15) * (1.0 - guard * 0.06)
+				m.scale = Vector3.ONE * k
+				m.rotation = Vector3(randf_range(-0.25, 0.25), randf() * TAU, randf_range(-0.25, 0.25))
+				m.position = Vector3(randf_range(-0.4, 0.4), y_acc - box.position.y * k, randf_range(-0.4, 0.4))
+				y_acc += box.size.y * k * 0.72
 		else:
 			Mesher.part(body, Mesher.sphere(w * 0.5, 8, 6), "stone_dark" if i % 2 else "stone", Vector3(0, h * 0.5, 0),
 					Vector3(randf_range(-10, 10), randf() * 360.0, randf_range(-10, 10)), Vector3(1.0, h / w, 1.0))
