@@ -110,9 +110,9 @@ def treasure():
             GOLD,
         )
     )
-    for i in range(18):
+    for i in range(13):
         t = 2.4 * i
-        r = (i / 19) ** 0.5
+        r = (i / 14) ** 0.5
         p = Vector((0.35 * r * cos(t), 0.184 * r * sin(t), 0.442 - 0.061 * r * r))
         normal = Vector((0.18 * sin(i), 0.33 * cos(3 * i), 1))
         spar(p - normal * 0.013, p + normal * 0.011, 0.064 + 0.006 * sin(t), GOLD, 7)
@@ -207,9 +207,13 @@ def chest(kind="normal"):
         plank((0, s * 0.268, z), (0.97, 0.064, 0.058), rim, 0.009)
         plank((s * 0.463, 0, z), (0.067, 0.51, 0.058), rim, 0.009)
         for x in (-0.331, 0.331):
-            plank((x, s * 0.285, 0.243), (0.099, 0.04, 0.405), band, 0.01)
+            plank((x, s * 0.285, 0.243), (0.135, 0.052, 0.405), band, 0.01)
             for z in (0.116, 0.362):
                 spar((x, s * 0.3, z), (x, s * 0.316, z), 0.018, accent, 6, 0.014)
+        for side in (-1, 1):
+            plank(
+                (s * 0.44, side * 0.26, 0.094), (0.12, 0.114, 0.179), rim if ghost else GOLD, 0.018
+            )
         if ghost:
             reef(s)
         if royal:
@@ -217,9 +221,9 @@ def chest(kind="normal"):
         spar((s * 0.331 - 0.065, -0.3, 0.45), (s * 0.331 + 0.065, -0.3, 0.45), 0.025, band, 8)
     treasure()
     # Das große Schlüsselloch bleibt beim Öffnen am Kasten.
-    spar((0, 0.273, 0.352), (0, 0.31, 0.352), 0.124, IRON, 8, bevel=0.007)
-    spar((0, 0.307, 0.352), (0, 0.32, 0.352), 0.102, accent, 8, bevel=0.005)
-    spar((0, 0.317, 0.377), (0, 0.325, 0.377), 0.032, IRON, 12)
+    spar((0, 0.273, 0.352), (0, 0.31, 0.352), 0.156, IRON, 8, bevel=0.007)
+    spar((0, 0.307, 0.352), (0, 0.32, 0.352), 0.133, accent, 8, bevel=0.005)
+    spar((0, 0.317, 0.377), (0, 0.325, 0.377), 0.041, IRON, 12)
     parts.append(
         loft(
             [
@@ -277,17 +281,17 @@ def chest(kind="normal"):
                 0,
             )
         )
-        arch(s * 0.331, 0.10, 0.269, 0.30, 0, pi, 12, band, 0)
-        arch(s * 0.475, 0.05, 0.259, 0.293, 0, pi, 12, rim, 0)
+        arch(s * 0.331, 0.135, 0.258, 0.30, 0, pi, 12, band, 0)
+        arch(s * 0.455, 0.09, 0.25, 0.30, 0, pi, 12, rim if ghost else GOLD, 0)
         if ghost:
-            arch(s * 0.267, 0.018, 0.273, 0.286, 0, pi, 12, accent, 0)
+            arch(s * 0.247, 0.018, 0.273, 0.286, 0, pi, 12, accent, 0)
         if royal:
             arch(s * 0.23, 0.033, 0.269, 0.295, 0, pi, 12, accent, 0)
         for y in (-1, 1):
             spar(
                 (s * 0.331, y * 0.288, 0.526), (s * 0.331, y * 0.301, 0.53), 0.017, accent, 6, 0.013
             )
-    plank((0, 0.27, 0.493), (0.128, 0.049, 0.081), band, 0.01)
+    plank((0, 0.27, 0.493), (0.225, 0.068, 0.097), band, 0.01)
     if royal:
         # Flacheres Gewölbe: Die Krone überragt den Deckel, das Gesamtmaß bleibt bei 75 cm.
         flatten = (

@@ -13,7 +13,7 @@ from env_palm_01 import finish, loft, parts
 
 def crag(x, y, width, depth, height, phase, color):
     rows = []
-    for z, r in [(-0.32, 0.81), (0.087 * height, 1), (0.668 * height, 0.868), (height, 0.567)]:
+    for z, r in [(-0.32, 0.81), (0.087 * height, 1), (0.739 * height, 0.951), (height, 0.749)]:
         row = []
         for i in range(9):
             t = tau * i / 9 + phase
@@ -31,20 +31,25 @@ def crag(x, y, width, depth, height, phase, color):
 
 
 def rock(variant, size):
-    # Verwitterte Hauptform mit schräger Bruchkante und abgesetztem Geröll
+    # Den bisherigen Platz im Level mit zwei großen Formen ausfüllen.
     w, d, h = size
-    crag(0, 0, w * 0.454, d * 0.444, h * 0.886, variant, "stone")
-    for i in range(1 + (variant % 3)):
-        t = variant + 0.97 * i
-        crag(
-            w * 0.347 * cos(t),
-            d * 0.341 * sin(t),
-            w * 0.176,
-            d * 0.233,
-            h * (0.268 + 0.125 * i),
-            i + 0.13,
-            "stone_dark" if i % 2 == 0 else "stone",
-        )
+    crag(0, 0, w * 0.51, d * 0.51, h, variant, "stone")
+    crag(
+        w * 0.278 * cos(variant),
+        d * 0.322 * sin(variant),
+        w * 0.288,
+        d * 0.292,
+        h * 0.55,
+        variant + 0.33,
+        "stone_dark",
+    )
+    old = [(0.86, 0.79, 0.85), (1.50, 1.12, 1.40), (1.16, 1.39, 2.61), (2.30, 1.92, 1.54)]
+    vertices = [v for part in parts for v in part.data.vertices]
+    for axis, extent in enumerate(old[variant - 1]):
+        high = max(v.co[axis] for v in vertices)
+        low = min(v.co[axis] for v in vertices) if axis < 2 else 0
+        for v in vertices:
+            v.co[axis] *= extent / (high - low)
 
 
 if __name__ == "__main__":

@@ -216,6 +216,60 @@ def figurehead():
     beacon(0, 6.871, 3.205)
 
 
+def egg(x, y, z, rx, ry, rz, color, n=8):
+    rows = []
+    for h, r in [(-1, 0.22), (-0.63, 0.88), (0, 1), (0.67, 0.75), (1, 0.19)]:
+        rows.append(
+            [
+                (x + rx * r * cos(tau * j / n), y + ry * r * sin(tau * j / n), z + h * rz)
+                for j in range(n)
+            ]
+        )
+    parts.append(loft(rows, color))
+
+
+def crew():
+    for s, y, z in [(-1, -4.52, 1.94), (1, -3.26, 1.73), (-1, 3.10, 1.74), (1, 3.10, 1.74)]:
+        x = 1.48 * s
+        spar((x, y, z), (x, y, z + 0.91), 0.28, KELP, 10, 0.37, 0.075)
+        egg(x, y, z + 1.16, 0.41, 0.38, 0.48, PALE, 10)
+        for side in (-1, 1):
+            egg(
+                x + s * (0.28 + side * 0.083),
+                y + 0.21 - side * 0.113,
+                z + 1.18,
+                0.082,
+                0.08,
+                0.134,
+                SOUL,
+                6,
+            )
+            spar(
+                (x, y + side * 0.28, z + 0.74),
+                (x + s * 0.37, y + side * 0.31, z + 0.51),
+                0.124,
+                PALE,
+                7,
+                0.081,
+            )
+    assemble("ghost_crew")
+
+
+def ports(s):
+    # Die Gesichter sitzen vor dem dunklen Glas der Bullaugen.
+    for y, w, z in [
+        (-4.37, 2.035, 1.37),
+        (-2.41, 2.21, 1.18),
+        (-0.54, 2.23, 1.12),
+        (1.27, 2.20, 1.13),
+        (3.36, 1.96, 1.27),
+    ]:
+        spar((s * (w - 0.174), y, z), (s * (w + 0.113), y, z), 0.355, PALE, 12)
+        spar((s * (w + 0.108), y, z), (s * (w + 0.137), y, z), 0.295, TAR, 12)
+        for side in (-1, 1):
+            egg(s * (w + 0.143), y + side * 0.111, z, 0.046, 0.069, 0.112, SOUL, 6)
+
+
 def ship():
     rows = []
     for y, w, z, k in FRAMES:
@@ -251,6 +305,7 @@ def ship():
             )
         )
     for s in (-1, 1):
+        ports(s)
         trim(s, -0.725, 0.137, TAR, -0.037)
         trim(s, -0.571, 0.052, LIGHT, -0.028)
         trim(s, -0.159, 0.207, PALE)
@@ -420,7 +475,9 @@ def sail(jib):
                 p.y += 0.135 * sin(2.8 * i + 2.42 * j) * (1 - v if jib else 1)
             p.z += 0.168 * sin(17 * i + 8 * j) * sin(pi * v)
             if j < 3:
-                p.z -= 0.998 * (0.47 + 0.53 * cos(i * 9.15)) * (1 - j / 3) ** 2
+                p.z -= 1.54 * (0.47 + 0.53 * cos(i * 9.15)) * (1 - j / 3) ** 2
+                p.x += 0.37 * sin(i * 1.6 + j * 1.3) * (1 - j / 3)
+                p.y -= 0.32 * (1 - j / 3) * sin(pi * t)
             if i >= cols - 2:
                 p.y += (
                     (1 if jib else -1)
@@ -459,7 +516,12 @@ def sail(jib):
     obj = bpy.data.objects.new("Tuch", mesh)
     bpy.context.collection.objects.link(obj)
     sg.assign(obj, sg.mat(PALE))
+    obj.data.materials.append(sg.mat(SOUL))
+    # Die jeweils äußerste erhaltene Bahn zeichnet auch die Risse nach.
     for poly in mesh.polygons:
+        k = faces[poly.index][0]
+        if any(other not in attached for other in (k - 1, k + 1, k - cols - 1, k + cols + 1)):
+            poly.material_index = 1
         poly.use_smooth = True
     obj.modifiers.new("Saum", "SOLIDIFY").thickness = 0.024
     sg.apply_all(obj)
@@ -507,12 +569,13 @@ def rigging():
                     for u, v in [(-1, -1), (1, -1), (1, 1), (-1, 1)]
                 ]
             )
-        parts.append(loft(rows, LIGHT if s < 0 else KELP))
+        parts.append(loft(rows, LIGHT if s < 0 else SOUL))
     assemble("mast_1", mast(1.671))
 
 
 sg.reset()
 ship()
+crew()
 rigging()
 sail(False)
 sail(True)

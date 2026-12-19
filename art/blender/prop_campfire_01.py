@@ -151,18 +151,25 @@ def tongue(x, y, z, r, h, lean, color):
 def campfire():
     stone_ring()
     woodpile()
-    tongue(0, 0, 0.16, 0.305, 0.99, 0.213, "fire_glow")
-    for i in range(5):
-        a = tau * i / 5
-        tongue(
-            0.214 * cos(a),
-            0.214 * sin(a),
-            0.211,
-            0.123,
-            0.47 + 0.157 * cos(i * 4),
-            -0.105 * cos(a),
-            "lantern_glow",
-        )
+    tongue(0, 0, 0.16, 0.241, 0.80, 0.097, "lantern_glow")
+    for j in range(3):
+        rows = []
+        for i in range(14):
+            t = i / 13
+            a = tau * j / 3 + 4.8 * t
+            r = 0.219 * (1 - t * t) + 0.024
+            w = (0.162 + 0.072 * sin(t * 7)) * (1.015 - t) ** 0.58
+            rows.append(
+                [
+                    (
+                        (r + 0.53 * w * cos(b)) * cos(a) - w * sin(b) * sin(a) + 0.21 * t * t,
+                        (r + 0.53 * w * cos(b)) * sin(a) + w * sin(b) * cos(a),
+                        0.164 + t * (0.974 - 0.102 * j),
+                    )
+                    for b in (k * tau / 8 for k in range(8))
+                ]
+            )
+        parts.append(loft(rows, "fire_glow"))
     assemble("fire", (0, 0, 0.17))
     marker = bpy.data.objects.new("MKR_flame", None)
     marker.location = (0, 0, 0.585)
