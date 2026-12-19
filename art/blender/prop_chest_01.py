@@ -139,30 +139,30 @@ def gem(x, y, z, r):
 
 
 def reef(side):
-    for i in range(4):
-        x = side * (0.205 + i * 0.065)
-        h = (0.12, 0.19, 0.15, 0.235)[i]
+    # Lange, asymmetrische Bänder hängen über die vorderen Ecken.
+    strands = [(0.447, 0.394), (0.354, 0.172), (0.232, 0.25 if side > 0 else 0.37)]
+    for x, h in strands:
         parts.append(
             loft(
                 [
                     [
-                        (x + dx + u * w, 0.301 + v * 0.01, 0.443 - h * t)
+                        (side * (x + dx + u * w), 0.308 + v * 0.014, 0.443 - h * t)
                         for u, v in [(-1, 0), (0, 1), (1, 0), (0, -1)]
                     ]
                     for t, w, dx in [
-                        (0, 0.031, 0),
-                        (0.42, 0.027, 0.014),
-                        (0.8, 0.017, -0.008),
-                        (1, 0.004, 0.008),
+                        (0, 0.052, 0),
+                        (0.28, 0.046, -0.024),
+                        (0.69, 0.034, 0.016),
+                        (1, 0.006, -0.023),
                     ]
                 ],
                 "drowned_green",
             )
         )
     for x, z, r in [
-        (0.192, 0.128, 0.036),
-        (0.265, 0.151, 0.049),
-        (0.416, 0.35, 0.04),
+        (0.164, 0.126, 0.061),
+        (0.29, 0.178, 0.077),
+        (0.413, 0.36, 0.064),
     ]:
 
         def shell(depth, scale, x=x, z=z, r=r):
@@ -250,7 +250,7 @@ def chest(kind="normal"):
             )
         )
 
-    arch(0, 0.923, 0.235, 0.255, 0, pi, 12, "wood_dark", 0)
+    arch(0, 0.923, 0.235, 0.255, 0, pi, 12, "wood", 0)
     for i in range(9):
         arch(
             0,
@@ -289,18 +289,28 @@ def chest(kind="normal"):
             )
     plank((0, 0.27, 0.493), (0.128, 0.049, 0.081), band, 0.01)
     if royal:
-        # Dreizackkrone vor dem gewölbten Deckel
+        # Flacheres Gewölbe: Die Krone überragt den Deckel, das Gesamtmaß bleibt bei 75 cm.
+        flatten = (
+            Matrix.Translation((0, 0, HINGE[2]))
+            @ Matrix.Diagonal((1, 1, 0.59, 1))
+            @ Matrix.Translation((0, 0, -HINGE[2]))
+        )
+        for obj in parts:
+            obj.data.transform(flatten)
         crown = [
-            (-0.166, 0.484),
-            (-0.213, 0.61),
-            (-0.086, 0.558),
-            (0, 0.703),
-            (0.086, 0.558),
-            (0.213, 0.61),
-            (0.166, 0.484),
+            (-0.303, 0.462),
+            (-0.398, 0.703),
+            (-0.153, 0.564),
+            (-0.018, 0.75),
+            (0.018, 0.75),
+            (0.153, 0.564),
+            (0.398, 0.703),
+            (0.303, 0.462),
         ]
-        parts.append(loft([[(x, y, z) for x, z in crown] for y in (0.23, 0.288)], GOLD, 0.008))
-        gem(0, 0.287, 0.556, 0.061)
+        parts.append(loft([[(x, y, z) for x, z in crown] for y in (0.16, 0.275)], GOLD, 0.009))
+        gem(0, 0.274, 0.583, 0.094)
+        for side in (-1, 1):
+            gem(side * 0.28, 0.274, 0.542, 0.038)
     assemble("lid", HINGE)
 
 
