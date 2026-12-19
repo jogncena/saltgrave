@@ -111,9 +111,10 @@ func _ready() -> void:
 	_help.offset_right = 560
 	_help.offset_top = -170
 	_help.offset_bottom = 170
-	_label(_help, "STEUERUNG\n\nE am Lagerfeuer  rasten, speichern, aufsteigen\nWASD  laufen / rudern\nMaus  Kamera, Mausrad Zoom\nShift  sprinten / schneller schwimmen\nLeertaste  springen / auftauchen / klettern\nC oder Strg  tauchen\nE  benutzen (Boot, Truhe)\nR  Boot aufrichten\nTab / I  Seesack\nEsc  Pause\n\nFinde die Truhen (eine liegt beim Wrack östlich vom Steg).\nNachts: am Lagerfeuer rasten - sonst kommen Geisterschiffe!", 18, Palette.color("paper"))
+	_label(_help, "STEUERUNG\n\nLinke Maus  Nahkampf-Kombo (3 Schläge)\nRechte Maus  Pistole / Bogen (halten) / Zauberstab\nC  Ausweichrolle (an Land) / tauchen (im Wasser)\nQ / X  Fruchtkräfte · F  Abyssfrucht essen\nE am Lagerfeuer  rasten, speichern, aufsteigen\nWASD  laufen / rudern\nMaus  Kamera, Mausrad Zoom\nShift  sprinten / schneller schwimmen\nLeertaste  springen / auftauchen / klettern\nC oder Strg  tauchen\nE  benutzen (Boot, Truhe)\nR  Boot aufrichten\nTab / I  Seesack\nEsc  Pause\n\nFinde die Truhen (eine liegt beim Wrack östlich vom Steg).\nNachts: am Lagerfeuer rasten - sonst kommen Geisterschiffe!", 18, Palette.color("paper"))
 	_help.visible = false
 
+	_build_combat_ui(root)
 	_build_title(root)
 	_build_pause(root)
 	_fade = ColorRect.new()
@@ -129,12 +130,70 @@ func _ready() -> void:
 	Game.xp_changed.connect(_set_level)
 
 
+var _cross: Label
+var _abilities: Label
+var _hurt: ColorRect
+
+
+func _build_combat_ui(root: Control) -> void:
+	_cross = _label(root, "+", 28, Color(1, 1, 1, 0.75))
+	_cross.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_cross.offset_left = -10
+	_cross.offset_top = -22
+	_abilities = _label(root, "", 18, Palette.color("paper"))
+	_abilities.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	_abilities.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_abilities.offset_left = -600
+	_abilities.offset_right = 600
+	_abilities.offset_top = -64
+	_abilities.offset_bottom = -30
+	_hurt = ColorRect.new()
+	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hurt.color = Color(0.7, 0.05, 0.05, 0.0)
+	_hurt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_hurt)
+
+
+## Roter Rand-Blitz bei Treffern.
+func hurt_flash() -> void:
+	_hurt.color.a = 0.28
+	var tw := create_tween()
+	tw.tween_property(_hurt, "color:a", 0.0, 0.4)
+
+
+func _update_abilities() -> void:
+	var p := get_tree().get_first_node_in_group("player") as Player
+	if p == null or p.combat == null:
+		return
+	var cd: Dictionary = p.combat.cooldowns
+	var ranged: String = {"pirate": "Pistole", "ninja": "Bogen (halten)", "mage": "Zauberstab"}.get(Game.player_class, "")
+	var parts := ["LMB Nahkampf-Kombo", "RMB %s%s" % [ranged, _cd(cd["ranged"])], "C Ausweichen"]
+	if Game.fruit == "ember":
+		parts.append("Q Funke%s" % _cd(cd["q"]))
+		if Game.fruit_skills.has("fireball"):
+			parts.append("X Feuerball%s" % _cd(cd["x"]))
+		else:
+			var prog := int(Game.fruit_progress.get("spark_hits", 0))
+			parts.append("X Feuerball [%s]" % ("am Lagerfeuer lernen" if Game.fruit_pending.has("fireball") else "%d/30 Funke-Treffer" % prog))
+	elif Game.has_item("fruit_ember"):
+		parts.append("F Glutfrucht essen")
+	_abilities.text = "   ·   ".join(parts)
+
+
+func _cd(t: float) -> String:
+	return " (%.1f)" % t if t > 0.0 else ""
+
+
 func _set_level(xp: int, needed: int, lvl: int) -> void:
 	var hint := "  - am Lagerfeuer aufsteigen!" if xp >= needed else ""
 	_level.text = "Stufe %d   EP %d / %d%s" % [lvl, xp, needed, hint]
 
 
 func _process(_delta: float) -> void:
+	if _abilities and started:
+		_update_abilities()
+	if _cross:
+		_cross.visible = started and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
 	var dn := DayNight.instance
 	if dn and _clock:
 		_clock.text = ("Nacht  " if dn.is_night() else "Tag  ") + dn.clock_text()
@@ -160,6 +219,7 @@ func connect_player(p: Player) -> void:
 
 
 func _on_stats(health: float, breath: float, underwater: bool) -> void:
+	_health.max_value = Game.max_health()
 	_health.value = health
 	_breath.value = breath * 100.0
 	_breath_box.visible = underwater or breath < 0.999
@@ -177,7 +237,7 @@ func show_toast(text: String) -> void:
 
 func _refresh_inventory() -> void:
 	if Game.inventory.is_empty():
-		_inv_list.text = "(leer)"
+		_inv_list.text = "(leer)" + ("\nAbyssfrucht: Glutfrucht" if Game.fruit == "ember" else "")
 		return
 	var lines := []
 	for it in Game.inventory:
@@ -188,7 +248,11 @@ func _refresh_inventory() -> void:
 		var stats: Dictionary = it.get("stats", {})
 		for k in stats:
 			st.append("%s %+d" % [STAT_NAMES.get(k, k), stats[k]])
-		lines.append("- %s  [%s, %s]%s" % [it["name"], rar, tag, ("\n    " + ", ".join(st)) if not st.is_empty() else ""])
+		var worn := ""
+		for slot in Game.equipped:
+			if Game.equipped[slot]["id"] == it["id"]:
+				worn = "  (angelegt)"
+		lines.append("- %s  [%s, %s]%s%s" % [it["name"], rar, tag, worn, ("\n    " + ", ".join(st)) if not st.is_empty() else ""])
 	_inv_list.text = "\n".join(lines)
 
 

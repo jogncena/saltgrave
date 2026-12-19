@@ -19,7 +19,10 @@ Ozean (Wellen in Shader **und** Physik identisch), Auftriebsphysik, Ruderboot, L
 - **Items mit Werten und 6 Seltenheitsstufen**, erste Kleidungsteile.
 - Spielstand fortsetzen / neues Spiel.
 
-## M1 „Klinge & Pulver“ – L
+## M1 „Klinge & Pulver“ – L (in Arbeit)
+**Erledigt:** Grafik-Paket 1 von Codex integriert (Truhen, Ruderboot, Lager, Geisterschaluppe, Natur-Kit) · Nahkampf-Kombo, Pistole, Bogen, Zauberstab · Ertrunkene als Gegner · Glutfrucht mit Funke → Feuerball (Freischalten + Meistern am Lagerfeuer) · Salzfluch (Fruchtträger sinken) · Geisterschiffe nur durch Magie/Frucht verwundbar · Ausrüstung mit Werten (automatisch anlegen) · Effekt-System (`docs/07_ANIMATION_VFX.md`)
+**Offen:** Charakter-Editor, Kleidung wechseln, Talentbaum, Boss Mutter Morast, Codex-Lieferungen Waffen/FX/Figuren/Animationen
+
 - Grafik-Paket 1 integrieren (Stil-Rahmen, Grundkörper, Pirat-Kleidung, Ruderboot, Lagerfeuer, Truhe, Geisterschaluppe, Glutfrucht, Landmarken, Natur-Kit, Icons)
 - **Charakter-Editor v1** (Körper, Größe, Haut, Gesicht, Frisur, Bart, Farben)
 - **Kleidung ausrüsten** (alle Slots, Werte wirken, Seltenheitsrahmen im Inventar, Aussehen übernehmen)

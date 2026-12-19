@@ -25,6 +25,24 @@ var xp: int = 0
 var level: int = 1
 var skill_points: int = 0
 var opened_chests: Array[String] = []
+## Ausrüstung: Slot -> Item. Werte aller angelegten Teile werden summiert (Game.stat).
+var equipped: Dictionary = {}
+## Abyssfrucht: gegessene Frucht, gelernte Fähigkeiten, Fortschritt der Bedingungen
+var fruit: String = ""
+var fruit_skills: Array[String] = []
+var fruit_pending: Array[String] = []
+var fruit_progress: Dictionary = {}
+
+## Fähigkeitsbaum (docs/01_GAME_DESIGN.md §11). Freischalten: Bedingung erfüllen -> am Lagerfeuer lernen.
+const FRUIT_TREE := {
+	"ember": {
+		"spark": {"name": "Funke", "cond": "", "cond_text": "Start"},
+		"fireball": {"name": "Feuerball", "cond": "spark_hits", "need": 30, "cond_text": "30 Treffer mit Funke"},
+		"flamethrower": {"name": "Flammenwurf", "cond": "burned", "need": 50, "cond_text": "50 Gegner verbrannt (kommt in M4)"},
+		"meteor": {"name": "Meteor", "cond": "multi_kill", "need": 5, "cond_text": "5 Gegner mit einem Schuss (kommt in M4)"},
+		"sunorb": {"name": "Sonnenkugel", "cond": "boss", "need": 1, "cond_text": "Boss Glutmaul besiegt, mittags (kommt in M4)"},
+	},
+}
 
 const SAVE_PATH := "user://saves/slot1.json"
 const SAVE_VERSION := 1
@@ -61,7 +79,64 @@ func add_item(item_id: String) -> void:
 		return
 	var item: Dictionary = item_db[item_id]
 	inventory.append(item)
+	# Automatisch anlegen, wenn der Slot frei ist und das Teil zur Klasse passt
+	var slot: String = item.get("slot", "")
+	if slot not in ["fruit", "consumable", "material"] and not equipped.has(slot) \
+			and (item["class"] == player_class or item["class"] == "any"):
+		equipped[slot] = item
 	item_added.emit(item)
+	if item_id == "fruit_ember":
+		notify("Eine Abyssfrucht! [F] essen: Feuerkräfte – aber das Meer wird dich hassen (nicht mehr schwimmen).")
+
+
+func has_item(item_id: String) -> bool:
+	for it in inventory:
+		if it["id"] == item_id:
+			return true
+	return false
+
+
+## Summe eines Werts über alle angelegten Teile (z. B. "melee_dmg", "armor", "breath").
+func stat(key: String) -> float:
+	var total := 0.0
+	for slot in equipped:
+		total += float((equipped[slot] as Dictionary).get("stats", {}).get(key, 0))
+	return total
+
+
+func eat_fruit(fruit_id: String) -> void:
+	for i in inventory.size():
+		if inventory[i]["id"] == "fruit_" + fruit_id:
+			inventory.remove_at(i)
+			break
+	fruit = fruit_id
+	fruit_skills = ["spark"]
+	fruit_progress = {}
+	item_added.emit({})
+	notify("Du hast die Glutfrucht gegessen! [Q] Funke. Das Meer trägt dich nicht mehr – unter Wasser sinkst du.")
+
+
+func fruit_progress_add(key: String, amount: int) -> void:
+	if fruit == "" or amount == 0:
+		return
+	fruit_progress[key] = int(fruit_progress.get(key, 0)) + amount
+	var tree: Dictionary = FRUIT_TREE.get(fruit, {})
+	for skill: String in tree:
+		var s: Dictionary = tree[skill]
+		if s["cond"] == key and not fruit_skills.has(skill) and not fruit_pending.has(skill) \
+				and int(fruit_progress[key]) >= int(s["need"]):
+			fruit_pending.append(skill)
+			notify("Neue Fruchtkraft erspürt: %s! Raste am Lagerfeuer, um sie zu meistern." % s["name"])
+
+
+## Am Lagerfeuer: gespürte Fähigkeiten werden gelernt. Gibt die Namen zurück.
+func apply_fruit_mastery() -> Array[String]:
+	var learned: Array[String] = []
+	for skill in fruit_pending:
+		fruit_skills.append(skill)
+		learned.append(FRUIT_TREE[fruit][skill]["name"])
+	fruit_pending.clear()
+	return learned
 
 
 func notify(text: String) -> void:
@@ -112,6 +187,8 @@ func save_game(world: Dictionary) -> void:
 	var data := {
 		"version": SAVE_VERSION, "gold": gold, "inventory": ids, "class": player_class,
 		"xp": xp, "level": level, "skill_points": skill_points, "opened_chests": opened_chests,
+		"equipped": _equipped_ids(), "fruit": fruit, "fruit_skills": fruit_skills,
+		"fruit_pending": fruit_pending, "fruit_progress": fruit_progress,
 		"world": world, "saved_at": Time.get_datetime_string_from_system(),
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -138,10 +215,30 @@ func load_save() -> Dictionary:
 	opened_chests.clear()
 	for c in data.get("opened_chests", []):
 		opened_chests.append(str(c))
+	equipped.clear()
+	var eq: Dictionary = data.get("equipped", {})
+	for slot in eq:
+		if item_db.has(eq[slot]):
+			equipped[slot] = item_db[eq[slot]]
+	fruit = str(data.get("fruit", ""))
+	fruit_skills.clear()
+	for s in data.get("fruit_skills", []):
+		fruit_skills.append(str(s))
+	fruit_pending.clear()
+	for s in data.get("fruit_pending", []):
+		fruit_pending.append(str(s))
+	fruit_progress = data.get("fruit_progress", {})
 	gold_changed.emit(gold)
 	class_changed.emit(player_class)
 	xp_changed.emit(xp, xp_needed(), level)
 	return data
+
+
+func _equipped_ids() -> Dictionary:
+	var d := {}
+	for slot in equipped:
+		d[slot] = equipped[slot]["id"]
+	return d
 
 
 func new_game() -> void:
@@ -153,6 +250,11 @@ func new_game() -> void:
 	level = 1
 	skill_points = 0
 	opened_chests.clear()
+	equipped.clear()
+	fruit = ""
+	fruit_skills.clear()
+	fruit_pending.clear()
+	fruit_progress = {}
 
 
 ## Würfelt ein Item, bevorzugt passend zur Klasse des Spielers (70 %).
@@ -204,6 +306,9 @@ func _setup_input() -> void:
 		"class_2": [KEY_2],
 		"class_3": [KEY_3],
 		"new_game": [KEY_N],
+		"ability_1": [KEY_Q],
+		"ability_2": [KEY_X],
+		"eat_fruit": [KEY_F],
 	}
 	for action: String in keys:
 		if not InputMap.has_action(action):

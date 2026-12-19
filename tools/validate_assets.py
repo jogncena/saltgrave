@@ -182,6 +182,8 @@ def check(path: Path) -> tuple[list[str], dict | None]:
         shown = ", ".join(f"'{m}'" for m in bad[:5]) + (f" (+{len(bad) - 5} weitere)" if len(bad) > 5 else "")
         problems.append(f"Material {shown} nicht erlaubt – nur M_<palette> (z. B. M_wood_dark) oder T_<name> mit Textur")
 
+    if prefix == "wpn" and not any(x in info["node_names"] for x in ("MKR_tip", "MKR_muzzle")):
+        problems.append("Waffe braucht Marker MKR_tip (Klingenspitze) oder MKR_muzzle (Mündung/Stabspitze)")
     for req in REQUIRED.get(asset_id, []):
         if req not in info["node_names"]:
             problems.append(f"Pflicht-Objekt '{req}' fehlt")

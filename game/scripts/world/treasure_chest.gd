@@ -10,6 +10,7 @@ const MODEL_ID := "prop_chest_01"
 @export var gold_max: int = 160
 @export var allow_fruit: bool = false
 @export var fixed_item: String = ""
+@export var variant: String = "normal" ## normal | legendary | ghost
 
 var opened := false
 var _lid: Node3D
@@ -19,7 +20,7 @@ var _glow: OmniLight3D
 func _ready() -> void:
 	collision_layer = 1
 	add_to_group("interactable")
-	var model := AssetLib.instance_model(MODEL_ID)
+	var model := AssetLib.instance_model({"legendary": "prop_chest_legendary", "ghost": "prop_chest_ghost"}.get(variant, MODEL_ID))
 	if model:
 		add_child(model)
 		_lid = model.find_child("lid", true, false) as Node3D

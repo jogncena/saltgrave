@@ -75,11 +75,11 @@ func _ready() -> void:
 	wreck.position = Vector3(wx, wy - 0.5, wz)
 	add_child(wreck)
 	wreck_pos = wreck.position
-	_chest(Vector3(wx + 4.0, wy, wz - 3.0), true, "fruit_ember")
+	_chest(Vector3(wx + 4.0, wy, wz - 3.0), true, "fruit_ember", "ghost")
 
 	# Truhen an Land
 	_chest_on(start_island, 5.0, 12.0)
-	_chest_on(rocky, 14.0, 30.0)
+	_chest_on(rocky, 14.0, 30.0, "legendary")
 	_chest_on(ruins, 4.0, 11.0)
 	_chest_on(jungle, 2.0, 9.0)
 
@@ -112,6 +112,11 @@ func _ready() -> void:
 	hud.start_requested.connect(func() -> void: player.set_physics_process(true))
 
 	Game.rest_requested.connect(_on_rest)
+	player.hurt_feedback = hud.hurt_flash
+	# Ertrunkene: Lager auf Ruinen-, Dschungel- und Felsinsel
+	_drowned_camp(ruins, 5, 4.0, 10.0)
+	_drowned_camp(jungle, 4, 1.8, 8.0)
+	_drowned_camp(rocky, 2, 2.0, 12.0)
 	day_night.night_started.connect(_on_night)
 	day_night.day_started.connect(_on_day)
 	day_night.hour_changed.connect(_on_hour)
@@ -124,6 +129,8 @@ func _ready() -> void:
 			_run_smoke()
 		elif a.begins_with("--shots="):
 			_run_shots(a.get_slice("=", 1))
+		elif a.begins_with("--combatshots="):
+			_run_combat_shots(a.get_slice("=", 1))
 		elif a.begins_with("--preview="):
 			# --preview=<ordner>:<id1,id2,...>  Review-Bilder neuer Modelle (Tag, Nacht, geöffnet)
 			var spec := a.get_slice("=", 1)
@@ -166,8 +173,9 @@ func _island(pos: Vector3, seed_value: int, radius: float, peak: float, style: S
 	return isl
 
 
-func _chest(pos: Vector3, fruit: bool = false, item: String = "") -> TreasureChest:
+func _chest(pos: Vector3, fruit: bool = false, item: String = "", variant: String = "normal") -> TreasureChest:
 	var c := TreasureChest.new()
+	c.variant = variant
 	_chest_count += 1
 	c.name = "Chest_%d" % _chest_count
 	c.position = pos
@@ -178,12 +186,25 @@ func _chest(pos: Vector3, fruit: bool = false, item: String = "") -> TreasureChe
 	return c
 
 
-func _chest_on(isl: Island, min_h: float, max_h: float) -> void:
+func _chest_on(isl: Island, min_h: float, max_h: float, variant: String = "normal") -> void:
 	var p := isl.random_land_point(min_h, max_h, 80)
 	if p == Vector3.INF:
 		p = isl.random_land_point(1.5, 100.0, 80)
 	if p != Vector3.INF:
-		_chest(isl.position + p - Vector3(0, 0.15, 0))
+		var c := _chest(isl.position + p - Vector3(0, 0.15, 0), false, "", variant)
+		if variant == "legendary":
+			c.gold_min = 250
+			c.gold_max = 400
+
+
+func _drowned_camp(isl: Island, count: int, min_h: float, max_h: float) -> void:
+	for i in count:
+		var p := isl.random_land_point(min_h, max_h, 60)
+		if p == Vector3.INF:
+			continue
+		var d := Drowned.new()
+		d.position = isl.position + p + Vector3.UP * 0.5
+		add_child(d)
 
 
 func _campfire_on(isl: Island, local_xz: Vector2, search: bool = false) -> void:
@@ -314,6 +335,7 @@ func _on_rest(fire: Node3D) -> void:
 		day_night.skip_to_morning()
 		_on_day()
 	var ups := Game.apply_level_ups()
+	var learned := Game.apply_fruit_mastery()
 	player.health = Game.max_health()
 	player.spawn_point = Transform3D(Basis.IDENTITY, fire.global_position + Vector3(1.6, 0.4, 1.6))
 	_save_world(fire)
@@ -325,6 +347,8 @@ func _on_rest(fire: Node3D) -> void:
 		text = "Du hast die Nacht durchgeschlafen. Spiel gespeichert."
 	if ups > 0:
 		text += "\nAufgestiegen auf Stufe %d! (+%d Talentpunkt)" % [Game.level, ups]
+	for n in learned:
+		text += "\nFruchtkraft gemeistert: %s!" % n
 	hud.show_toast(text)
 	_resting = false
 
@@ -407,6 +431,53 @@ func _run_smoke() -> void:
 		_fail("Kein Spielstand gespeichert")
 		return
 	print("SMOKE rest ok: hour=%.1f level=%d save=%s" % [day_night.hour, Game.level, Game.has_save()])
+	# Kampf: Nahkampf gegen einen Ertrunkenen, Magie gegen Geisterschiff, Frucht-Fähigkeiten
+	player.global_position = campfires[0].global_position + Vector3(3, 0.5, 0)
+	player.state = Player.State.GROUND
+	await get_tree().physics_frame
+	var foe := Drowned.new()
+	foe.position = player.global_position + player.facing_dir() * 1.6
+	add_child(foe)
+	var xp_before := Game.xp + Game.level * 1000
+	for i in 12:
+		if not is_instance_valid(foe) or foe.state == Drowned.S.DEAD:
+			break
+		foe.global_position = player.global_position + player.facing_dir() * 1.5
+		player.combat.attack()
+		for f in 45:
+			await get_tree().process_frame
+	if is_instance_valid(foe) and foe.state != Drowned.S.DEAD:
+		_fail("Nahkampf besiegt den Ertrunkenen nicht (hp=%.0f)" % foe.hp)
+		return
+	if Game.xp + Game.level * 1000 <= xp_before:
+		_fail("Kein EP für besiegten Gegner")
+		return
+	var g := Sloop.new()
+	g.faction = "ghost"
+	g.position = player.global_position + Vector3(20, 0, 0)
+	g.position.y = 0.0
+	add_child(g)
+	await get_tree().physics_frame
+	var hp0 := g.ghost_hp
+	g.take_damage(30.0, "physical", g.hit_center())
+	if g.ghost_hp != hp0:
+		_fail("Geisterschiff nimmt physischen Schaden")
+		return
+	g.take_damage(30.0, "magic", g.hit_center())
+	if g.ghost_hp >= hp0:
+		_fail("Geisterschiff nimmt keinen Magieschaden")
+		return
+	g.queue_free()
+	Game.add_item("fruit_ember")
+	player.combat.eat_fruit()
+	if Game.fruit != "ember" or not Game.fruit_skills.has("spark"):
+		_fail("Glutfrucht essen klappt nicht")
+		return
+	Game.fruit_progress_add("spark_hits", 30)
+	if not Game.fruit_pending.has("fireball"):
+		_fail("Feuerball wird nach 30 Treffern nicht erspürt")
+		return
+	print("SMOKE combat ok: xp=%d level=%d ghost_hp=%.0f fruit=%s" % [Game.xp, Game.level, g.ghost_hp, Game.fruit])
 	Game.new_game()
 	print("SMOKE OK")
 	get_tree().quit(0)
@@ -568,3 +639,80 @@ func _aabb(n: Node) -> AABB:
 		box = b if first else box.merge(b)
 		first = false
 	return box
+
+
+## Review-Bilder für Kampf & Effekte (Schwung, Pistole, Zauber, Feuerball, Geisterschiff).
+func _gwait(t: float) -> void:
+	await get_tree().create_timer(t, true).timeout
+
+
+func _run_combat_shots(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.new_game()
+	hud.start_game()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	day_night.paused = true
+	day_night.set_hour(16.5)
+	var spot := campfires[0].global_position + Vector3(4, 0.4, 3)
+	player.global_position = spot
+	player.state = Player.State.GROUND
+	rig.yaw = PI * 0.15 + 0.9
+	rig.pitch = -0.2
+	rig.set_follow_distance(4.0)
+	rig.global_position = spot + Vector3.UP * 1.5
+	await _wait(30)
+	player.face_towards(Vector3(-sin(rig.yaw - 0.9), 0, -cos(rig.yaw - 0.9)))
+	for i in 3:
+		var d := Drowned.new()
+		d.position = spot + player.facing_dir() * (2.0 + i * 1.3) + Vector3(i - 1, 0.3, 0)
+		d.aggro_range = 0.0
+		add_child(d)
+	await _wait(20)
+	# Zeitlupe, damit Software-Rendering die schnellen Phasen trifft
+	Engine.time_scale = 0.15
+	player.combat.attack()
+	await _gwait(0.16)
+	await _shot(dir, "c1_swing")
+	await _gwait(0.3)
+	player.combat.attack()
+	await _gwait(0.06)
+	player.combat.attack()
+	await _gwait(0.75)
+	await _shot(dir, "c2_heavy")
+	await _gwait(0.4)
+	player.combat._fire_ranged(1.0)
+	await _gwait(0.03)
+	await _shot(dir, "c3_pistol")
+	Game.set_player_class("mage")
+	await _gwait(0.2)
+	player.combat.cooldowns["ranged"] = 0.0
+	player.combat._fire_ranged(1.0)
+	await _gwait(0.12)
+	await _shot(dir, "c4_magic")
+	Game.add_item("fruit_ember")
+	player.combat.eat_fruit()
+	await _gwait(0.15)
+	await _shot(dir, "c5_eat_fruit")
+	Game.fruit_skills.append("fireball")
+	day_night.set_hour(22.5)
+	await _gwait(1.0)
+	player.combat.cooldowns["x"] = 0.0
+	player.combat.use_ability("fireball")
+	await _gwait(0.12)
+	await _shot(dir, "c6_fireball_flight_night")
+	await _gwait(0.25)
+	await _shot(dir, "c7_fireball_impact_night")
+	Engine.time_scale = 1.0
+	var g := Sloop.new()
+	g.faction = "ghost"
+	g.position = spot + player.facing_dir() * 24.0
+	g.position.y = 0.0
+	add_child(g)
+	await _wait(30)
+	Engine.time_scale = 0.15
+	g.take_damage(20, "physical", g.hit_center() - player.facing_dir() * 4.0)
+	g.take_damage(45, "magic", g.hit_center() - player.facing_dir() * 4.0 + Vector3(2, 1, 0))
+	await _gwait(0.06)
+	await _shot(dir, "c8_ghost_hit")
+	Engine.time_scale = 1.0
+	get_tree().quit(0)

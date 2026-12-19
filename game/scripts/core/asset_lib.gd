@@ -15,6 +15,15 @@ static func has_model(id: String) -> bool:
 	return ResourceLoader.exists(model_path(id))
 
 
+## Liste der vorhandenen IDs aus Kandidaten (z. B. ["env_palm_01", "env_palm_02"]).
+static func available(ids: Array) -> Array[String]:
+	var out: Array[String] = []
+	for id in ids:
+		if has_model(id):
+			out.append(id)
+	return out
+
+
 ## Gibt das Modell als Node3D zurück oder null, wenn (noch) nicht vorhanden.
 static func instance_model(id: String) -> Node3D:
 	var p := model_path(id)

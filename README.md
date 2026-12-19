@@ -23,6 +23,7 @@ Jeder Push baut automatisch eine neue Windows-Version (die Versionsnummer steht 
 | ![](docs/screenshots/campfire_night.jpg) | ![](docs/screenshots/ghost_ship.jpg) |
 | Lagerfeuer: rasten, speichern, aufsteigen | Wer nachts nicht rastet, trifft Geisterschiffe |
 
+**Kampf:** Linke Maus Kombo · Rechte Maus Pistole/Bogen/Zauberstab · C Ausweichen · Q/X Fruchtkräfte · F Frucht essen
 **Steuerung:** WASD laufen/rudern · Maus Kamera · Shift sprinten · Leertaste springen/klettern/auftauchen · C tauchen · E benutzen (Boot, Truhe, **Lagerfeuer**) · R Boot aufrichten · Tab Seesack · F1 Hilfe · N (Titel) neues Spiel
 
 ## 📚 Planung
@@ -35,6 +36,7 @@ Jeder Push baut automatisch eine neue Windows-Version (die Versionsnummer steht 
 | [04 Art Bible](docs/04_ART_BIBLE.md) | Stil, Palette, technische Vorgaben für alle Grafiken |
 | [05 ChatGPT als Lead Artist](docs/05_CHATGPT_AUFTRAEGE.md) | Master-Prompt (für Bilder im ChatGPT-Chat) + Auftrags-Backlog |
 | [06 Technik](docs/06_TECHNIK.md) | Engine, Architektur, Multiplayer-Plan, Build-Pipeline |
+| [07 Animation & Effekte](docs/07_ANIMATION_VFX.md) | Timing, Effekt-Schichten, Klassen-Signaturen, Frucht-Steigerung, Vorgaben für Codex |
 
 ## 👥 Team & Zusammenarbeit
 - **Claude**: Director, Programmierung, **Review** (Regeln: [`CLAUDE.md`](CLAUDE.md))

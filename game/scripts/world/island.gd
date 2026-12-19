@@ -155,6 +155,10 @@ func _decorate() -> void:
 		var p := random_land_point(1.0, 1.6)
 		if p != Vector3.INF:
 			_palm(p)
+	for i in int(radius * 0.3):
+		var p := random_land_point(1.8, peak * 0.6)
+		if p != Vector3.INF:
+			_kit(["env_bush_01", "env_bush_02", "env_bush_03", "env_flowers_01", "env_flowers_02"], p, 0.8, 1.3, 0.05)
 	if style == "ruins":
 		_ruins()
 
@@ -175,9 +179,18 @@ func _decorate_jungle() -> void:
 		var p := random_land_point(-4.0, peak)
 		if p != Vector3.INF:
 			_rock(p, rng.randf_range(0.6, 1.8))
+	# Mangroven im flachen Uferwasser (Landmarke des Mangrovenschlunds)
+	for i in int(radius * 0.4):
+		var p := random_land_point(-1.2, 0.6)
+		if p != Vector3.INF:
+			if _kit(["env_mangrove_01", "env_mangrove_02"], p, 0.9, 1.4, 0.3):
+				_add_trunk_collision(p, 0.6, 3.0)
 
 
 func _jungle_tree(p: Vector3) -> void:
+	if _kit(["env_tree_jungle_01", "env_tree_jungle_02"], p, 0.9, 1.3):
+		_add_trunk_collision(p, 0.35, 5.0)
+		return
 	var s := rng.randf_range(1.0, 1.8)
 	var root := Node3D.new()
 	root.position = p - Vector3(0, 0.3, 0)
@@ -192,6 +205,10 @@ func _jungle_tree(p: Vector3) -> void:
 
 
 func _bush(p: Vector3) -> void:
+	if _kit(["env_bush_01", "env_bush_02", "env_bush_03"], p, 0.8, 1.3, 0.05):
+		if rng.randf() < 0.5:
+			_kit(["env_flowers_01", "env_flowers_02"], p + Vector3(rng.randf_range(-1.2, 1.2), 0, rng.randf_range(-1.2, 1.2)), 1.1, 1.5, 0.02)
+		return
 	var root := Node3D.new()
 	root.position = p
 	add_child(root)
@@ -202,6 +219,19 @@ func _bush(p: Vector3) -> void:
 		var c := "flower_red" if rng.randf() < 0.5 else "flower_yellow"
 		for i in 3:
 			Mesher.part(root, Mesher.sphere(0.12, 6, 3), c, Vector3(rng.randf_range(-0.6, 0.6), 0.75, rng.randf_range(-0.6, 0.6)))
+
+
+## Setzt ein Modell aus dem Natur-Kit (zufällige Variante). false = Platzhalter verwenden.
+func _kit(ids: Array, p: Vector3, scale_min: float = 0.85, scale_max: float = 1.2, sink: float = 0.15) -> Node3D:
+	var have := AssetLib.available(ids)
+	if have.is_empty():
+		return null
+	var m := AssetLib.instance_model(have[rng.randi_range(0, have.size() - 1)])
+	m.position = p - Vector3(0, sink, 0)
+	m.rotation.y = rng.randf() * TAU
+	m.scale = Vector3.ONE * rng.randf_range(scale_min, scale_max)
+	add_child(m)
+	return m
 
 
 func _add_trunk_collision(pos: Vector3, r: float, h: float) -> void:
@@ -245,6 +275,9 @@ func _dead_tree(p: Vector3) -> void:
 
 
 func _palm(p: Vector3) -> void:
+	if _kit(["env_palm_01", "env_palm_02", "env_palm_03"], p):
+		_add_trunk_collision(p, 0.2, 4.0)
+		return
 	var root := Node3D.new()
 	root.position = p - Vector3(0, 0.2, 0)
 	root.rotation.y = rng.randf() * TAU
@@ -261,6 +294,14 @@ func _palm(p: Vector3) -> void:
 
 
 func _rock(p: Vector3, s: float) -> void:
+	if _kit(["env_rock_01", "env_rock_02", "env_rock_04"], p, s * 0.7, s * 1.1, 0.25 * s):
+		var c := CollisionShape3D.new()
+		var sh := SphereShape3D.new()
+		sh.radius = s * 0.6
+		c.shape = sh
+		c.position = p
+		add_child(c)
+		return
 	var mi := Mesher.part(self, Mesher.sphere(1.0, 6, 3), "stone_dark" if rng.randf() < 0.5 else "stone",
 			p, Vector3(rng.randf() * 40, rng.randf() * 360, rng.randf() * 40),
 			Vector3(s * rng.randf_range(0.9, 1.4), s * rng.randf_range(0.5, 0.9), s))

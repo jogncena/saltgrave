@@ -1,4 +1,4 @@
-SALTGRAVE - Prototyp M0.2 "Tag & Nacht"
+SALTGRAVE - M1 (in Arbeit) "Klinge & Pulver"
 ========================================
 
 Starten:  Saltgrave.exe doppelklicken.
@@ -9,6 +9,11 @@ Steuerung
 ---------
 1 / 2 / 3      Klasse waehlen (Pirat / Ninja / Magier) - im Titelbildschirm
 Klick/Leertaste  Spiel starten
+Linke Maus     Nahkampf-Kombo (3 Schlaege, der dritte ist schwer)
+Rechte Maus    Pistole (Pirat) / Bogen halten+loslassen (Ninja) / Zauberstab (Magier)
+C              Ausweichrolle an Land (im Wasser: tauchen)
+Q / X          Abyssfrucht-Kraefte (Funke / Feuerball)
+F              Abyssfrucht essen
 WASD           laufen / rudern
 Maus           Kamera, Mausrad = Zoom
 Shift          sprinten / schneller schwimmen

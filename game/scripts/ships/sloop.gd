@@ -22,6 +22,8 @@ const STATIONS := [
 ## Geisterschiff: jagt dieses Ziel, ist durchscheinend und gleitet durch alles hindurch.
 ## Nur Abyssfrucht-Kräfte und Magie können ihm schaden (Kampf ab M3).
 var hunt_target: Node3D = null
+var ghost_hp := 320.0
+var _dying := false
 const GHOST_SPEED := 6.0
 
 var _anchor_pos := Vector3.ZERO
@@ -48,7 +50,7 @@ func _ready() -> void:
 	_anchor_pos = global_position
 	_anchor_yaw = global_rotation.y
 	var points := PackedVector3Array()
-	var model := AssetLib.instance_model(MODEL_ID)
+	var model := AssetLib.instance_model("shp_ghost_sloop" if faction == "ghost" else MODEL_ID)
 	if model:
 		add_child(model)
 	elif faction == "ghost":
@@ -105,6 +107,7 @@ func _build_rigging() -> void:
 
 func _make_ghostly() -> void:
 	anchored = false
+	add_to_group("damageable")
 	collision_layer = 0
 	collision_mask = 0
 	for n in find_children("*", "MeshInstance3D", true, false):
@@ -115,6 +118,39 @@ func _make_ghostly() -> void:
 	l.omni_range = 30.0
 	l.position = Vector3(0, 6, 0)
 	add_child(l)
+
+
+func hit_center() -> Vector3:
+	return global_position + Vector3.UP * 3.0
+
+
+func hit_radius() -> float:
+	return 5.5
+
+
+## Geisterschiffe: normale Waffen gehen hindurch. Nur Magie und Abyssfrucht-Kräfte wirken.
+func take_damage(amount: float, kind: String, from: Vector3) -> void:
+	if faction != "ghost" or _dying:
+		return
+	if kind != "magic" and kind != "fruit":
+		Vfx.number(from + Vector3.UP * 0.5, "IMMUN", Color(0.75, 0.8, 0.85))
+		Vfx.burst(from, Palette.color("ghost_glow"), 8, 2.0, 0.1, 0.5, -1.0)
+		return
+	ghost_hp -= amount
+	Vfx.number(from + Vector3.UP * 0.8, str(int(round(amount))), Vfx.element_color(kind), true)
+	Vfx.burst(from, Palette.color("ghost_glow"), 26, 6.0, 0.14, 0.8, -2.0)
+	Vfx.flash(from, Palette.color("ghost_glow"), 6.0, 12.0, 0.25)
+	if ghost_hp <= 0.0:
+		_dying = true
+		remove_from_group("damageable")
+		Vfx.shockwave(global_position + Vector3.UP * 1.0, Palette.color("ghost_glow"), 14.0, 0.9)
+		Vfx.burst(hit_center(), Palette.color("ghost_glow"), 80, 10.0, 0.2, 1.4, -3.0)
+		Vfx.shake(0.6, 0.6)
+		Game.add_item("mat_ghost_essence")
+		Game.add_xp(150)
+		Game.add_gold(120)
+		Game.notify("Das Geisterschiff zerfällt! +Geisteressenz, +120 Dublonen")
+		vanish()
 
 
 ## Langsam abtauchen und verschwinden (bei Sonnenaufgang).

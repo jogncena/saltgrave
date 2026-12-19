@@ -222,6 +222,15 @@
     "luck": 5
    },
    "desc": "Geisterschiffe zögern, wenn sie dich sehen."
+  },
+  {
+   "id": "mat_ghost_essence",
+   "name": "Geisteressenz",
+   "class": "any",
+   "slot": "material",
+   "rarity": "epic",
+   "stats": {},
+   "desc": "Kalt, leuchtend, flüsternd. Schmiede wollen sie für legendäre Ausrüstung."
   }
  ]
 }

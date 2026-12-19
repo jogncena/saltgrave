@@ -34,11 +34,15 @@ var _focus: Node = null
 var _last_prompt := ""
 var _anim_t := 0.0
 var _facing := 0.0
+var combat: PlayerCombat
+var hurt_feedback: Callable
+var _hurt_cd := 0.0
 
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 4
+	collision_mask = 1 | 4 | 8
+	add_to_group("player")
 	floor_max_angle = deg_to_rad(50.0)
 	floor_snap_length = 0.35
 	_collider = CollisionShape3D.new()
@@ -54,6 +58,9 @@ func _ready() -> void:
 	_build_visual(Game.player_class)
 	Game.class_changed.connect(_build_visual)
 	spawn_point = global_transform
+	combat = PlayerCombat.new()
+	combat.name = "Combat"
+	add_child(combat)
 
 
 # ---------------------------------------------------------------- Bewegung
@@ -66,6 +73,7 @@ func _physics_process(delta: float) -> void:
 			_swim(delta)
 		State.BOAT:
 			_in_boat(delta)
+	_hurt_cd -= delta
 	_update_breath(delta)
 	_update_focus()
 	_animate(delta)
@@ -85,24 +93,39 @@ func _water_depth_at_feet() -> float:
 
 func _ground(delta: float) -> void:
 	var dir := _input_dir()
-	var speed := SPRINT if Input.is_action_pressed("sprint") else WALK
+	var speed := (SPRINT if Input.is_action_pressed("sprint") else WALK) * (1.0 + Game.stat("speed") / 100.0)
 	var wading := _water_depth_at_feet()
+	var cursed := Game.fruit != "" and wading > SWIM_DEPTH
 	if wading > 0.4:
 		speed *= 0.6
-	velocity.x = move_toward(velocity.x, dir.x * speed, ACCEL * delta)
-	velocity.z = move_toward(velocity.z, dir.z * speed, ACCEL * delta)
+	if cursed:
+		speed *= 0.55 # Salzfluch: Fruchtträger stapfen schwer über den Meeresgrund
+	if combat and combat.busy():
+		speed *= 0.3
+	if not (combat and combat.dodging > 0.0):
+		velocity.x = move_toward(velocity.x, dir.x * speed, ACCEL * delta)
+		velocity.z = move_toward(velocity.z, dir.z * speed, ACCEL * delta)
 	if is_on_floor():
 		if Input.is_action_just_pressed("jump"):
-			velocity.y = JUMP
+			velocity.y = JUMP * (0.6 if cursed else 1.0)
 	else:
-		velocity.y -= GRAVITY * delta
+		velocity.y -= GRAVITY * delta * (0.35 if cursed else 1.0)
 	move_and_slide()
-	_face(dir, delta)
+	if not (combat and combat.busy()):
+		_face(dir, delta)
+	if Game.fruit != "":
+		if wading > SWIM_DEPTH + 0.6 and _hurt_cd <= 0.0:
+			_hurt_cd = 1.0
+			take_damage(4.0, "Das Meer hat sich seine Frucht zurückgeholt ...")
+		return
 	if wading > SWIM_DEPTH + 0.15 and (not is_on_floor() or wading > SWIM_DEPTH + 0.4):
 		state = State.SWIM
 
 
 func _swim(delta: float) -> void:
+	if Game.fruit != "":
+		state = State.GROUND # Fruchtträger können nicht schwimmen – sie sinken
+		return
 	var dir := _input_dir()
 	var speed := SWIM_SPEED * (1.4 if Input.is_action_pressed("sprint") else 1.0)
 	var surface_y := Ocean.height_at(global_position.x, global_position.z) - SWIM_DEPTH
@@ -138,6 +161,20 @@ func _in_boat(_delta: float) -> void:
 	if Input.is_action_just_pressed("reset_boat"):
 		boat.right_upright()
 		Game.notify("Boot aufgerichtet")
+
+
+func face_towards(dir: Vector3) -> void:
+	if dir.length_squared() > 0.001:
+		_facing = atan2(-dir.x, -dir.z)
+		_visual.rotation.y = _facing
+
+
+func facing_dir() -> Vector3:
+	return Vector3(-sin(_facing), 0.0, -cos(_facing))
+
+
+func move_input_dir() -> Vector3:
+	return _input_dir()
 
 
 func _face(dir: Vector3, delta: float) -> void:
@@ -190,7 +227,7 @@ func _update_breath(delta: float) -> void:
 	var head_y := global_position.y + (0.6 if state == State.BOAT else 1.55)
 	underwater = head_y < Ocean.height_at(global_position.x, global_position.z)
 	if underwater:
-		breath = maxf(0.0, breath - delta / BREATH_TIME)
+		breath = maxf(0.0, breath - delta / (BREATH_TIME + Game.stat("breath")))
 		if breath <= 0.0:
 			health -= 12.0 * delta
 	else:
@@ -203,7 +240,19 @@ func _update_breath(delta: float) -> void:
 
 ## Geisterkälte, Gegnertreffer usw.
 func take_damage(amount: float, reason: String = "") -> void:
+	if combat and combat.dodging > 0.0:
+		if amount >= 1.0:
+			Vfx.number(global_position + Vector3.UP * 2.0, "Ausgewichen!", Palette.color("paper"))
+		return
+	var armor := Game.stat("armor")
+	amount *= 30.0 / (30.0 + armor)
 	health -= amount
+	if amount >= 1.0:
+		Vfx.number(global_position + Vector3.UP * 2.1, "-%d" % int(round(amount)), Palette.color("pirate_red"))
+		Vfx.burst(global_position + Vector3.UP * 1.1, Palette.color("pirate_red"), 10, 4.0, 0.07, 0.35, 8.0)
+		Vfx.shake(0.3, 0.2)
+		if hurt_feedback.is_valid():
+			hurt_feedback.call()
 	if health <= 0.0:
 		_respawn(reason if reason != "" else "Du bist gefallen. Du erwachst am letzten Lagerfeuer ...")
 
@@ -372,3 +421,5 @@ func _animate(delta: float) -> void:
 			_parts["arm_L"].rotation.x = 1.2 + row * 0.5
 			_parts["arm_R"].rotation.x = 1.2 + row * 0.5
 			_visual.rotation.y = 0.0
+	if combat:
+		combat.apply_pose(_parts)

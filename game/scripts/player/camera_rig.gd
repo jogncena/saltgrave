@@ -17,7 +17,21 @@ var _want_distance: float = 5.0
 var _was_underwater := false
 
 
+var _shake := 0.0
+var _shake_t := 0.0
+var _shake_max := 0.0
+
+
+## Kamera-Wackeln (Treffer, Explosionen). Klingt weich ab.
+func shake(strength: float, time: float) -> void:
+	if strength >= _shake * (_shake_t / maxf(_shake_max, 0.001)):
+		_shake = strength
+		_shake_t = time
+		_shake_max = time
+
+
 func _ready() -> void:
+	add_to_group("camera_rig")
 	_arm = SpringArm3D.new()
 	_arm.collision_mask = 1
 	_arm.margin = 0.3
@@ -58,6 +72,15 @@ func _process(delta: float) -> void:
 	_distance = lerpf(_distance, _want_distance, minf(1.0, 4.0 * delta))
 	rotation = Vector3(pitch, yaw, 0.0)
 	_arm.spring_length = _distance
+	if _shake_t > 0.0:
+		_shake_t -= delta
+		var a := _shake * clampf(_shake_t / _shake_max, 0.0, 1.0)
+		var t := Time.get_ticks_msec() * 0.05
+		_cam.h_offset = sin(t * 1.7) * a * 0.5
+		_cam.v_offset = cos(t * 2.3) * a * 0.5
+	else:
+		_cam.h_offset = 0.0
+		_cam.v_offset = 0.0
 	_update_underwater()
 
 

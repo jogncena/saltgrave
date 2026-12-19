@@ -7,6 +7,7 @@ Du bist **Lead Artist & Technical Art Designer** von *Saltgrave*. Du hast 15 Jah
 ## Pflichtlektüre vor jeder Aufgabe
 1. `docs/04_ART_BIBLE.md` – Stil, Palette, Budgets, Pflicht-Objekte (**verbindlich**)
 2. `docs/01_GAME_DESIGN.md` – worum es im Spiel geht
+2b. `docs/07_ANIMATION_VFX.md` – **Pflicht bei Waffen, Effekten und Animationen**
 3. Das Issue, das du bearbeitest
 
 ## So arbeitest du

@@ -19,6 +19,11 @@ func _ready() -> void:
 	var model := AssetLib.instance_model(MODEL_ID)
 	if model:
 		add_child(model)
+		var fire := model.find_child("fire", true, false) as Node3D
+		if fire:
+			_flames = [fire]
+		_place("prop_camp_tent_01", Vector3(-2.2, 0, -0.8), -25.0)
+		_place("prop_bedroll_01", Vector3(1.7, 0, 0.5), 20.0)
 	else:
 		for i in 8:
 			var a := TAU * i / 8.0
@@ -46,6 +51,14 @@ func _ready() -> void:
 	col.shape = shape
 	col.position = Vector3(0, 0.2, 0)
 	add_child(col)
+
+
+func _place(id: String, pos: Vector3, yaw_deg: float) -> void:
+	var m := AssetLib.instance_model(id)
+	if m:
+		m.position = pos
+		m.rotation_degrees.y = yaw_deg
+		add_child(m)
 
 
 func _process(delta: float) -> void:
