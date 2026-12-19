@@ -121,15 +121,16 @@ def hull():
                     [
                         (s * x, y, z)
                         for x, z in [
-                            (a - 0.038, low),
+                            (a - 0.062, low),
                             (a + 0.004, low),
-                            (a + 0.017, low + 0.014),
-                            (b, hi + 0.007),
-                            (b - 0.043, hi + 0.009),
+                            (a + 0.025, low + 0.023),
+                            (b + 0.008, hi - 0.008),
+                            (b - 0.006, hi + 0.009),
+                            (b - 0.062, hi + 0.009),
                         ]
                     ]
                 )
-            parts.append(loft(rows, [DARK, "wood", "wood", LIGHT, "wood"][j]))
+            parts.append(loft(rows, [DARK, "wood", LIGHT, "wood", LIGHT][j]))
         parts.append(
             loft(
                 [
@@ -256,15 +257,15 @@ def hull():
         )
     )
     rows = []
-    for i in range(50):
+    for i in range(38):
         t = i * tau / 16
-        r = 0.044 + 0.0029 * i
+        r = 0.048 + 0.0043 * i
         rows.append(
             [
                 (
-                    (r + 0.024 * cos(a * tau / 5)) * cos(t),
-                    1.25 + (r + 0.024 * cos(a * tau / 5)) * sin(t),
-                    0.45 + 0.024 * sin(a * tau / 5),
+                    (r + 0.034 * cos(a * tau / 5)) * cos(t),
+                    1.25 + (r + 0.034 * cos(a * tau / 5)) * sin(t),
+                    0.46 + 0.034 * sin(a * tau / 5),
                 )
                 for a in range(5)
             ]
