@@ -124,6 +124,10 @@ func _ready() -> void:
 			_run_smoke()
 		elif a.begins_with("--shots="):
 			_run_shots(a.get_slice("=", 1))
+		elif a.begins_with("--preview="):
+			# --preview=<ordner>:<id1,id2,...>  Review-Bilder neuer Modelle (Tag, Nacht, geöffnet)
+			var spec := a.get_slice("=", 1)
+			_run_preview(spec.get_slice(":", 0), spec.get_slice(":", 1).split(","))
 
 
 func _process(_delta: float) -> void:
@@ -489,3 +493,78 @@ func _run_shots(dir: String) -> void:
 	await _wait(30)
 	await _shot(dir, "08_overview_noon")
 	get_tree().quit(0)
+
+
+## Review-Modus: stellt Modelle nebeneinander an den Strand und fotografiert sie
+## bei Tag und Nacht, nah und aus der Spielerdistanz. Truhen werden zusätzlich geöffnet.
+func _run_preview(dir: String, ids: PackedStringArray) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.new_game()
+	hud.start_game()
+	hud.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	day_night.paused = true
+	player.visible = false
+	player.set_physics_process(false)
+	var base := Vector3(start_island.radius * 0.72, 0.0, -14.0)
+	base.y = start_island.height_local(base.x, base.z)
+	var nodes: Array[Node3D] = []
+	var x := 0.0
+	var widths: Array[float] = []
+	for id in ids:
+		var m := AssetLib.instance_model(id)
+		if m == null:
+			print("PREVIEW fehlt: ", id)
+			continue
+		add_child(m)
+		var aabb := _aabb(m)
+		widths.append(maxf(aabb.size.x, aabb.size.z))
+		nodes.append(m)
+	var total := 0.0
+	for w in widths:
+		total += w + 1.0
+	x = -total * 0.5
+	for i in nodes.size():
+		var w: float = widths[i]
+		var p := base + Vector3(x + w * 0.5, 0.0, 0.0)
+		p.y = start_island.height_local(p.x, p.z) + (0.5 if ids[i].begins_with("prop_barrel") else 0.0)
+		nodes[i].position = p
+		x += w + 1.0
+	var span := maxf(total, 2.0)
+	rig.target = null
+	rig.set_follow_distance(0.1)
+	var shots := [["day_front", 11.0, Vector3(0, 0.35, -1.0)], ["day_side", 15.5, Vector3(0.9, 0.5, -0.6)],
+			["night", 23.5, Vector3(0, 0.35, -1.0)]]
+	for s in shots:
+		day_night.set_hour(s[1])
+		var off: Vector3 = s[2]
+		var cam_pos: Vector3 = base + off.normalized() * (span * 0.75 + 1.5) + Vector3(0, 0.6, 0)
+		rig.global_position = cam_pos
+		rig.look_at(base + Vector3(0, 0.4, 0), Vector3.UP)
+		await _wait(40)
+		await _shot(dir, "preview_" + s[0])
+	# Deckel/Ruder bewegen: Truhen öffnen
+	var opened := false
+	for n in nodes:
+		var lid := n.find_child("lid", true, false) as Node3D
+		if lid:
+			lid.rotation_degrees.x = 105.0
+			opened = true
+	if opened:
+		day_night.set_hour(11.0)
+		rig.global_position = base + Vector3(0, 1.4, -(span * 0.45 + 1.0))
+		rig.look_at(base + Vector3(0, 0.3, 0), Vector3.UP)
+		await _wait(30)
+		await _shot(dir, "preview_open")
+	get_tree().quit(0)
+
+
+func _aabb(n: Node) -> AABB:
+	var box := AABB()
+	var first := true
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var b: AABB = (mi as MeshInstance3D).get_aabb()
+		b = (mi as MeshInstance3D).transform * b
+		box = b if first else box.merge(b)
+		first = false
+	return box
