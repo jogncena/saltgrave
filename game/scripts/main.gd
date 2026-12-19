@@ -224,9 +224,8 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	env = Environment.new()
 	var sky := Sky.new()
-	var sm := ProceduralSkyMaterial.new()
-	sm.sky_curve = 0.1
-	sm.sun_angle_max = 30.0
+	var sm := ShaderMaterial.new()
+	sm.shader = load("res://scripts/world/stylized_sky.gdshader")
 	sky.sky_material = sm
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -258,6 +257,8 @@ func _build_environment() -> void:
 	moon.name = "Moon"
 	moon.rotation_degrees = Vector3(-50.0, 70.0, 0.0)
 	moon.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	moon.shadow_enabled = true
+	moon.directional_shadow_max_distance = 80.0
 	add_child(moon)
 
 	day_night = DayNight.new()

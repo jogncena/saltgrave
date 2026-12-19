@@ -1,13 +1,34 @@
-# Art Bible v2 – Saltgrave
+# Art Bible v3 – Saltgrave
 
-> Verbindlich für **alle** Grafiken. Herausgeber: Claude (Art Direction) · Umsetzung: ChatGPT (Lead Artist)
-> **v2:** weicher, stilisierter Peak-Look statt Klötzchen · normale Kopfgrößen · Tag-/Nacht-Paletten · modulare, umfärbbare Figuren · Kleidung mit Seltenheits-Optik
+> Verbindlich für **alle** Grafiken. Herausgeber: Claude (Art Direction) · Umsetzung: ChatGPT/Codex (Lead Artist)
+> **v3 (19.12.2026): Die Stil-Referenz unten ist ab jetzt der Maßstab für das ganze Spiel.** Wo ältere Regeln widersprechen, gilt die Referenz.
+
+![Stil-Referenz](screenshots/style_reference.jpg)
+*Stil-Referenz `art/concepts/con_style_reference_01.jpg` – vom Producer festgelegt.*
+
+## 0. Was wir aus der Referenz lernen (Bildanalyse des Directors)
+
+| Bereich | Merkmal in der Referenz | Regel für uns |
+|---------|-------------------------|---------------|
+| **Gesamtlook** | knallig, satt, „spielzeughaft-hochwertig“, stilisiert-3D mit gemaltem Licht | Kräftige, gesättigte Farben, große klare Formen, nichts Graues oder Mattes |
+| **Figuren** | runder, ei-förmiger Kopf in Hautfarbe, **kein ausmodelliertes Gesicht** (nur 1–2 schwarze ovale Augen), große Hüte, kräftige **Fäustlings-Hände**, große Stiefel, kurze stämmige Beine | Proportion ca. **1 : 4,5** (Kopf groß, aber nicht Chibi). Gesicht = nur Augen (optional Augenbraue). Kleidung = dicke, gefaste Formen mit großen Flächen. Hüte und Hutkrempen dürfen **leicht facettiert** sein (siehe Pirat und Magier). |
+| **Formen** | dicke Kanten mit weicher Fase, Kleidung wie aus festem Stoff, Gürtel mit großen Goldschnallen, Totenkopf-Abzeichen am Hut | Jede Form 20 % dicker, als man denkt. Große Akzent-Details (Schnallen, Abzeichen, Bänder), aber wenige |
+| **Material & Licht** | sanfte Verläufe, **helles Randlicht** (Mond, Feuer), Glanzpunkte auf Metall und Holz | Smooth Shading, Palettenfarben. Das Randlicht macht die Engine (ist eingebaut). Metall/Gold dürfen glänzen |
+| **Nacht** | **leuchtendes Mondblau**, nicht schwarz; großer heller Mond, Sterne, wattige Comic-Wolken mit hellem Rand | Nachts bleibt alles lesbar. Düsternis entsteht durch Blau, Kontrast und Leuchtakzente, nicht durch Dunkelheit (ist im Spiel umgesetzt) |
+| **Geisterschiff** | ganzes Schiff in **Türkis-Grün leuchtend**, zerfetzte, wehende Segel und Flagge, **leuchtende Augen** in Bullaugen und bei der Geister-Crew, grüne Geisterkugeln mit Schweif | Geister = `M_ghost_glow`/`M_drowned_glow` großzügig: Fugen, Fenster, Augen, Segelränder. Crew als Silhouetten mit Leuchtaugen |
+| **Effekte** | **Spiral-Feuerball** (heller Kern, orange Spirale, Flammenzungen), Mündungsstern in Gelb-Orange, weiße Gischtfontänen, Funken | Effekte groß, rund, mehrschichtig, mit hellem Kern (docs/07). Gischt als stilisierte weiße Tropfen-Bänder |
+| **Schiffe** | dicke Planken, gestreifte Segel (rot-weiß), Seile als dicke Kordeln, schwere Kanonen | Spielerschiffe dürfen **gestreifte Segel** haben (Pirat: rot-weiß, Ninja: schwarz-rot, Magier: violett-weiß) |
+| **Abyssfrüchte** | rundliche Früchte mit Elementfarbe, Glanz, Ranken-Stiel, Blatt, Element-Effekt drumherum (Flammen, Eiskristalle, Blitze) | Übernehmen: Grundform, Stiel + Blatt, Elementeffekt drumherum. **Eigenes Muster statt Spiral-Wirbel** (der dichte Spiral-Wirbel ist ein bekanntes Merkmal aus *One Piece*): bei uns **Adern, Schuppen oder Kristall-Facetten** je Element |
+| **Landschaft** | Inseln mit Klippen, Felsbögen, Tannen auf Plateaus in der Ferne, Schiffe am Horizont | Inseln brauchen markante Silhouetten (Bögen, Klippen) – passt zu „Inseln mit Landmarke“ |
+
+### Kurzformel für jeden Prompt
+**„Stilisiertes, knalliges 3D-Spiel-Look wie ein hochwertiges Cartoon-Abenteuer: dicke, weich gefaste Formen, ei-förmige gesichtslose Köpfe mit schwarzen Oval-Augen, Fäustlings-Hände, große Hüte, satte Farben, helles Randlicht, nachts leuchtendes Mondblau mit Türkis-Geisterlicht.“**
 
 | Tag | Abend | Nacht |
 |---|---|---|
 | ![](screenshots/dock.jpg) | ![](screenshots/campfire_dusk.jpg) | ![](screenshots/ghost_ship.jpg) |
 
-## 1. Der Stil in einem Satz
+## 1. Der Stil in einem Satz (v2, ergänzt durch §0)
 **Weiche, stilisierte 3D-Formen mit kräftigen, sauberen Farben: knallig-sonnig am Tag, düster und mondbeschienen in der Nacht. Charmant, nie kindlich, nie klotzig.**
 
 Gefühls-Referenz für Figuren: *Peak* (freundliche, weiche Formen, einfache Gesichter, ausdrucksstarke Silhouetten). Für die Welt: stilisierte Tropen- und Abenteuerspiele mit klaren Farbflächen. Wir übernehmen das **Gefühl**, keine Figuren und keine Assets.
@@ -26,15 +47,13 @@ Gefühls-Referenz für Figuren: *Peak* (freundliche, weiche Formen, einfache Ges
 | **Handgemacht** | Leicht schiefe Planken, organische Felsen, nichts steril. |
 | **Licht erzählt** | Tag = Sonne und Farbe. Nacht = Laternen, Feuer, Mond und Geisterlicht als Orientierung. |
 
-## 2. Figuren (Peak-Stil, normale Proportionen)
-- Höhe **1,70–1,90 m**, Proportion **ca. 1:6** (Kopf normal groß, minimal größer als realistisch).
-- Weiche, leicht übertriebene Formen: kräftige Hände, große Stiefel, deutliche Nase, ausdrucksstarke Augen.
-- **Gesichter einfach, aber lebendig:** große ovale Augen mit Pupille, Brauen als Form, einfacher Mund, alles austauschbar für den Editor.
-- **Modular** (Pflicht für den Charakter-Editor):
-  - Grundkörper `chr_body_a` und `chr_body_b` mit **einem gemeinsamen Skelett**
-  - Köpfe, Frisuren, Bärte als getrennte Teile
-  - **Kleidung als eigene Modelle** (`clo_*`), auf dasselbe Skelett gewichtet, passen über den Körper
-- **Umfärbbare Materialien:** `M_skin`, `M_hair`, `M_eyes`, `M_cloth_primary`, `M_cloth_secondary`, `M_cloth_trim`. Das Spiel färbt sie je nach Einstellung im Editor oder Kleidungsvariante um.
+## 2. Figuren (nach Stil-Referenz)
+- Höhe 1,60–1,85 m inkl. Hut, **Proportion ca. 1 : 4,5**: großer, runder **Ei-Kopf** in Hautfarbe, kurzer stämmiger Körper, kurze Beine.
+- **Gesicht minimal:** 1–2 schwarze ovale Augen (`M_ninja_black`), keine Nase/Mund nötig. Ausdruck über Hut, Haltung, Augenform.
+- **Fäustlings-Hände** (Daumen + Block), **große Stiefel** mit Umschlag.
+- Kleidung aus dicken, gefasten Flächen: Westen, Mäntel, Roben mit großen Faltenwürfen und breiten Gürteln mit Goldschnallen.
+- **Hüte sind Silhouetten-Träger:** Dreispitz (Pirat), Spitzhut mit Knick + Abzeichen (Magier), Kapuze/Maske (Ninja), Topfhelm mit Federbusch (Ritter).
+- **Modular** für den Charakter-Editor: Grundkörper `chr_body_a/b` (ein Skelett), Hüte, Haare, Bärte, Kleidung (`clo_*`) als eigene Teile. Umfärbbar über `M_skin`, `M_hair`, `M_eyes`, `M_cloth_primary`, `M_cloth_secondary`, `M_cloth_trim`.
 
 ## 3. Kleidung & Seltenheit (Optik)
 | Seltenheit | Optische Sprache |
@@ -133,17 +152,23 @@ Materialname in Blender: **`M_<name>`**. Das Spiel ersetzt diese Materialien bei
 | `env_dusk_sky_horizon` | `#F29A5C` | Himmel/Licht/Nebel (nur Engine) |
 | `env_dusk_sun` | `#FF9A55` | Himmel/Licht/Nebel (nur Engine) |
 | `env_dusk_fog` | `#8A6E80` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_sky_top` | `#05070F` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_sky_horizon` | `#17223D` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_moon` | `#7F9BD6` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_fog` | `#0F1828` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_sea_deep` | `#03141D` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_sea` | `#0A2B38` | Himmel/Licht/Nebel (nur Engine) |
-| `env_night_sea_light` | `#1D5560` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_sky_top` | `#0B1C52` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_sky_horizon` | `#2E58A6` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_moon` | `#C9DBFF` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_fog` | `#1B3470` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_sea_deep` | `#082A5C` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_sea` | `#0F4A8E` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_sea_light` | `#2C7BC4` | Himmel/Licht/Nebel (nur Engine) |
 | `env_dusk_sea_deep` | `#0E2A36` | Himmel/Licht/Nebel (nur Engine) |
 | `env_dusk_sea` | `#1F4E5A` | Himmel/Licht/Nebel (nur Engine) |
 | `env_dusk_sea_light` | `#3C7A7A` | Himmel/Licht/Nebel (nur Engine) |
 | `env_underwater` | `#0B4A5E` | Himmel/Licht/Nebel (nur Engine) |
+| `env_day_cloud` | `#FFFFFF` | Himmel/Licht/Nebel (nur Engine) |
+| `env_day_cloud_shadow` | `#B9D6F2` | Himmel/Licht/Nebel (nur Engine) |
+| `env_dusk_cloud` | `#FFD2A8` | Himmel/Licht/Nebel (nur Engine) |
+| `env_dusk_cloud_shadow` | `#9A6A9C` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_cloud` | `#4C6FB8` | Himmel/Licht/Nebel (nur Engine) |
+| `env_night_cloud_shadow` | `#1E336E` | Himmel/Licht/Nebel (nur Engine) |
 
 **Regeln:** Leuchtfarben (`*_glow`) **nur** für Licht, Magie, Flüche, Geister und Früchte · `rarity_*` nur für Seltenheits-Akzente an Ausrüstung · Für die Umfärbung im Editor nutzt man die Materialien `M_skin`, `M_hair`, `M_eyes`, `M_cloth_primary`, `M_cloth_secondary` und `M_cloth_trim`.
 
@@ -176,7 +201,7 @@ Materialname in Blender: **`M_<name>`**. Das Spiel ersetzt diese Materialien bei
 ### Polygon-Budget (Dreiecke)
 | Kategorie | Budget |
 |-----------|--------|
-| Grundkörper (`chr_body_*`) | 4.000 – 9.000 |
+| Grundkörper (`chr_body_*`) | 4.000 – 9.000 (Ei-Kopf, Fäustlinge) |
 | Kopf / Frisur / Bart | 300 – 3.000 |
 | Kleidungsteil (`clo_`) | 300 – 4.000 |
 | Waffe | 300 – 2.500 |
@@ -210,5 +235,6 @@ Materialname in Blender: **`M_<name>`**. Das Spiel ersetzt diese Materialien bei
 - [ ] Ursprung und Ausrichtung korrekt
 - [ ] Nur `M_<palette>`- oder `T_`-Materialien, max. 8
 - [ ] Pflicht-Unterobjekte vorhanden, Figuren mit `Armature`
-- [ ] Weich schattiert, kein Klötzchen-Look, Kopf nicht übergroß
+- [ ] **Passt zur Stil-Referenz** (§0): Formen dick und gefast, Ei-Köpfe mit Oval-Augen, Fäustlinge, satte Farben
+- [ ] Weich schattiert, kein Würfel-Look
 - [ ] Wirkt am Tag knallig **und** nachts stimmig (Screenshot-Vergleich im Spiel)

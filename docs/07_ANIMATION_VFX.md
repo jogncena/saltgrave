@@ -37,6 +37,8 @@ Jeder Treffer oder Zauber besteht aus bis zu **sieben Schichten**. Eine Schicht 
 | 6 | **Rückmeldung** (Hitstop, Kamera, Zahl, roter Rand) | – | Code |
 | 7 | **Ton** (Zisch, Knall, Klirren) | – | später |
 
+**Stil-Referenz (`art/concepts/con_style_reference_01.jpg`):** Feuerbälle als **Spirale** mit weißgelbem Kern und orangen Flammenzungen; Mündungsfeuer als **gelber Zackenstern**; Geisterkugeln **türkis-grün mit langem Schweif**; Wasser als **weiße Gischt-Fontänen** aus dicken Tropfenbändern. Alles groß, rund, mit hellem Kern.
+
 **Formsprache der Effekte = Formsprache der Welt:** weiche, stilisierte, dicke Formen, klare Farbkerne (innen hell, außen Elementfarbe), keine fotorealistischen Rauch- oder Feuertexturen.
 
 ## 3. Klassen-Signaturen (jede Klasse muss man an ihren Effekten erkennen)

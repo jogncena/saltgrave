@@ -47,6 +47,10 @@ static func material(name: String) -> StandardMaterial3D:
 	m.metallic = 0.0
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
+	# Stil-Referenz: weicher Randlicht-Saum an allen Objekten (wirkt "gemalt", liest sich nachts gut)
+	m.rim_enabled = true
+	m.rim = 0.22
+	m.rim_tint = 0.7
 	if name.ends_with("_glow"):
 		m.emission_enabled = true
 		m.emission = color(name)
@@ -65,6 +69,9 @@ static func vertex_color_material() -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
 	m.roughness = 0.95
+	m.rim_enabled = true
+	m.rim = 0.06
+	m.rim_tint = 0.8
 	m.diffuse_mode = BaseMaterial3D.DIFFUSE_LAMBERT_WRAP
 	m.specular_mode = BaseMaterial3D.SPECULAR_TOON
 	_materials["__vc"] = m
