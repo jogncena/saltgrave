@@ -8,7 +8,7 @@ signal start_requested
 const RARITY_NAMES := {"common": "Gewöhnlich", "uncommon": "Ungewöhnlich", "rare": "Selten",
 		"epic": "Episch", "legendary": "Legendär", "cursed": "Verflucht"}
 const STAT_NAMES := {"melee_dmg": "Nahkampf", "ranged_dmg": "Fernkampf", "spell_dmg": "Zauber", "armor": "Rüstung",
-		"mana": "Mana", "speed": "Tempo %", "luck": "Glück", "breath": "Atemluft s", "swim_speed": "Schwimmen %",
+		"mana": "Mana", "speed": "Tempo %", "luck": "Glück", "health": "Leben", "cast_speed": "Wirktempo %", "dmg": "Schaden", "breath": "Atemluft s", "swim_speed": "Schwimmen %",
 		"night_vision": "Nachtsicht", "ghost_res": "Geisterschutz %", "fire_res": "Feuerschutz %", "heal": "Heilung"}
 
 var _gold: Label
@@ -67,7 +67,6 @@ func _ready() -> void:
 	_level.offset_right = -24
 	_level.offset_top = 52
 	_level.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_set_level(0, 100, 1)
 
 	_prompt = _label(root, "", 24, Color.WHITE)
 	_prompt.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -110,9 +109,9 @@ func _ready() -> void:
 	_help.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT)
 	_help.offset_left = 24
 	_help.offset_right = 560
-	_help.offset_top = -170
-	_help.offset_bottom = 170
-	_label(_help, "STEUERUNG\n\nLinke Maus  Nahkampf-Kombo (3 Schläge)\nRechte Maus halten  Zielen · dann Linke Maus: Pistole / Bogen / Zauber\nQ halten  Blocken – im richtigen Moment: PARADE (Magier: Barriere)\nC  Rolle – im letzten Moment: perfektes Ausweichen\nT / Mausrad-Klick  Ziel erfassen\n1 / 2  Fruchtkräfte · F  Abyssfrucht essen\nE am Lagerfeuer  rasten, speichern, aufsteigen\nWASD  laufen / rudern\nMaus  Kamera, Mausrad Zoom\nShift  sprinten / schneller schwimmen\nLeertaste  springen / auftauchen / klettern\nC oder Strg  tauchen\nE  benutzen (Boot, Truhe)\nR  Boot aufrichten\nTab / I  Ausrüstung & Seesack\nEsc  Pause\n\nFinde die Truhen (eine liegt beim Wrack östlich vom Steg).\nNachts: am Lagerfeuer rasten - sonst kommen Geisterschiffe!", 18, Palette.color("paper"))
+	_help.offset_top = -230
+	_help.offset_bottom = 230
+	_label(_help, "STEUERUNG\n\nWASD laufen (frei – die Figur dreht sich in Laufrichtung)\nMaus Kamera · Shift sprinten · Leertaste springen\nLinke Maus  Pirat: Waffen-Kombo · Magier: Zauber wirken\nRechte Maus halten  Zielen (Pistole in der rechten Hand)\nR  nachladen (Pistole: 1 Schuss, dann Nachladen!)\n1-3  Fruchtkräfte (Pirat) · 1-4 Zauber wählen (Magier)\nF  Abyssfrucht essen\nQ halten  Block – im richtigen Moment PARADE (Magier: Barriere)\nC  Rolle – im letzten Moment perfektes Ausweichen\nT / Mausrad-Klick  Ziel erfassen\nE  benutzen (Truhe, Lagerfeuer, Fruchtsockel)\nTab / I  Ausrüstung & Seesack · Esc Pause\n\nStärker wirst du durch Beute: Waffen, Rüstung, Zauberbücher,\nFruchtsplitter (schalten Fruchtstufen frei).\nNachts am Lagerfeuer rasten – sonst kommen Geister.", 18, Palette.color("paper"))
 	_help.visible = false
 
 	_build_combat_ui(root)
@@ -128,7 +127,8 @@ func _ready() -> void:
 	Game.message.connect(show_toast)
 	Game.item_added.connect(func(_it: Dictionary) -> void: _refresh_inventory())
 	Game.class_changed.connect(func(_c: String) -> void: _refresh_class())
-	Game.xp_changed.connect(_set_level)
+	Game.equipment_changed.connect(_refresh_gear)
+	_refresh_gear()
 
 
 var _cross: Label
@@ -142,6 +142,8 @@ var inventory_ui: InventoryUI
 var _bars_box: VBoxContainer
 var _abilities: Label
 var _hurt: ColorRect
+var _slots: Array[PanelContainer] = []
+var _slot_hint: Label
 
 
 func _build_combat_ui(root: Control) -> void:
@@ -156,6 +158,26 @@ func _build_combat_ui(root: Control) -> void:
 	_abilities.offset_right = 600
 	_abilities.offset_top = -64
 	_abilities.offset_bottom = -30
+	var slot_row := HBoxContainer.new()
+	slot_row.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	slot_row.offset_left = -300
+	slot_row.offset_right = 300
+	slot_row.offset_top = -150
+	slot_row.offset_bottom = -76
+	slot_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	slot_row.add_theme_constant_override("separation", 10)
+	slot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(slot_row)
+	for i in 4:
+		var sp := _panel(slot_row, Vector2(138, 62))
+		var sb := (sp.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		sb.set_content_margin_all(8)
+		sp.add_theme_stylebox_override("panel", sb)
+		var l := _label(sp, "", 15, Palette.color("paper"))
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sp.visible = false
+		_slots.append(sp)
+	_slot_hint = _label(slot_row, "", 17, Palette.color("fruit_glow"))
 	var bars := _bars_box
 	_stamina = _bar(bars, Palette.color("leaf"))
 	_stamina.custom_minimum_size = Vector2(220, 9)
@@ -194,36 +216,77 @@ func _update_abilities() -> void:
 	var p := get_tree().get_first_node_in_group("player") as Player
 	if p == null or p.combat == null:
 		return
-	var cd: Dictionary = p.combat.cooldowns
+	var c := p.combat
+	var cd: Dictionary = c.cooldowns
 	if p.state == Player.State.HELM and p.ship:
 		var s := p.ship
-		_abilities.text = "SEGEL %s   ·   RUMPF %d %%   ·   WASSER %d %%   ·   Backbord %s   ·   Steuerbord %s\nW/S Segel · A/D Ruder · Linke Maus Breitseite (Kameraseite) · R halten reparieren · E Steuer verlassen" % [
-				["▯▯▯", "▮▯▯", "▮▮▯", "▮▮▮"][s.sail], int(s.hull_hp), int(s.flooding * 100.0),
-				"bereit" if s.reload[-1] <= 0.0 else "%.1f s" % s.reload[-1], "bereit" if s.reload[1] <= 0.0 else "%.1f s" % s.reload[1]]
+		_abilities.text = "SEGEL %s   ·   RUMPF %d %%   ·   WASSER %d %%\nW/S Segel · A/D Ruder · Linke Maus Breitseite · E Steuer verlassen" % [
+				["▯▯▯", "▮▯▯", "▮▮▯", "▮▮▮"][s.sail], int(s.hull_hp), int(s.flooding * 100.0)]
 		return
-	var ranged: String = {"pirate": "Pistole", "ninja": "Bogen", "mage": "Zauberbolzen"}.get(Game.player_class, "")
-	var guard := "Q Barriere" if Game.player_class == "mage" else "Q Block/Parade"
-	var parts := ["LMB Kombo", "RMB Zielen + LMB %s%s" % [ranged, _cd(cd["ranged"])], guard, "C Rolle", "T Ziel erfassen"]
-	if Game.fruit == "ember":
-		parts.append("1 Funke%s" % _cd(cd["q"]))
-		if Game.fruit_skills.has("fireball"):
-			parts.append("2 Feuerball%s" % _cd(cd["x"]))
-		else:
-			var prog := int(Game.fruit_progress.get("spark_hits", 0))
-			parts.append("2 Feuerball [%s]" % ("am Lagerfeuer lernen" if Game.fruit_pending.has("fireball") else "%d/30 Funke-Treffer" % prog))
-	elif Game.has_item("fruit_ember"):
-		parts.append("F Glutfrucht essen")
-	_abilities.text = "  ·  ".join(parts)
+	# Waffenzeile
+	var guard := "Q Barriere" if Game.player_class == "mage" else "Q Block / Parade"
+	var line := ""
+	if Game.player_class == "pirate":
+		var mel: String = Game.equipped.get("melee", {}).get("name", "Fäuste")
+		var rng: Dictionary = Game.equipped.get("ranged", {})
+		var gun := Game.weapon_data("ranged")
+		var ammo_txt := ""
+		if not rng.is_empty():
+			var mag := int(gun.get("mag", 1))
+			ammo_txt = "   RMB+LMB %s  %s" % [rng.get("name", "?"), "●".repeat(c.ammo) + "○".repeat(maxi(0, mag - c.ammo))]
+			if c.reloading > 0.0:
+				ammo_txt += "  NACHLADEN %.1f s" % c.reloading
+			elif c.ammo < mag:
+				ammo_txt += "  [R]"
+		line = "LMB %s%s   ·   %s   ·   C Rolle   ·   T Ziel" % [mel, ammo_txt, guard]
+	else:
+		line = "LMB Zauber wirken   ·   RMB Zielen   ·   1-4 Zauber wählen   ·   %s   ·   C Rolle" % guard
+	_abilities.text = line
+	# Fähigkeitsleiste: Zauber (Magier) oder Fruchtstufen (Pirat)
+	for i in 4:
+		var slot: PanelContainer = _slots[i]
+		var lbl: Label = slot.get_child(0)
+		var a: Dictionary = {}
+		var locked := false
+		var selected := false
+		if Game.player_class == "mage":
+			a = Game.spell_data(i)
+			selected = i == Game.selected_spell and not a.is_empty()
+		elif Game.fruit != "" and i < 3:
+			a = Game.fruit_data().get("tiers", [])[i] if i < Game.fruit_data().get("tiers", []).size() else {}
+			locked = i + 1 > Game.fruit_tier
+		slot.visible = not a.is_empty() or (Game.player_class == "pirate" and Game.fruit != "" and i < 3)
+		if a.is_empty():
+			continue
+		var t: float = cd.get(a.get("id", ""), 0.0)
+		var cost := int(a.get("mana", a.get("energy", 0)))
+		var txt := "%d  %s\n%s" % [i + 1, a.get("name", "?"), ("verschlossen" if locked else ("%.1f s" % t if t > 0.0 else "%d %s" % [cost, "Mana" if Game.player_class == "mage" else "Kraft"]))]
+		lbl.text = txt
+		var col := SkillVfx.color(a.get("element", "magic"))
+		var sb := slot.get_theme_stylebox("panel") as StyleBoxFlat
+		sb.border_color = Palette.color("gold") if selected else col.darkened(0.2)
+		sb.set_border_width_all(4 if selected else 2)
+		slot.modulate = Color(1, 1, 1, 0.35) if locked or t > 0.0 or p.mana < cost else Color.WHITE
+	_slot_hint.visible = Game.player_class == "pirate" and Game.fruit == ""
+	_slot_hint.text = "Keine Abyssfrucht – iss eine am Fruchtschrein" if Game.has_item("fruit_storm") == false and Game.has_item("fruit_ember") == false and Game.has_item("fruit_frost") == false else "F  Abyssfrucht essen"
 	_stamina.value = p.stamina
+	_mana.max_value = Game.max_mana()
 	_mana.value = p.mana
 	_mana_box.visible = Game.player_class == "mage" or Game.fruit != ""
 	_update_boss(p)
 
 
 func _update_boss(p: Player) -> void:
-	var boss := get_tree().get_first_node_in_group("boss") as Enemy
-	var show := boss != null and boss.state != Enemy.S.DEAD and boss.state != Enemy.S.IDLE \
-			and boss.global_position.distance_to(p.global_position) < 45.0
+	var boss: Enemy = null
+	var best := 45.0
+	for b in get_tree().get_nodes_in_group("boss"):
+		var e := b as Enemy
+		if e and e.state != Enemy.S.DEAD and e.state != Enemy.S.IDLE:
+			var d := e.global_position.distance_to(p.global_position)
+			if d < best:
+				best = d
+				boss = e
+	var show := boss != null
 	_boss_box.visible = show
 	if show:
 		_boss_bar.max_value = boss.max_hp
@@ -235,9 +298,11 @@ func _cd(t: float) -> String:
 	return " (%.1f)" % t if t > 0.0 else ""
 
 
-func _set_level(xp: int, needed: int, lvl: int) -> void:
-	var hint := "  - am Lagerfeuer aufsteigen!" if xp >= needed else ""
-	_level.text = "Stufe %d   EP %d / %d%s" % [lvl, xp, needed, hint]
+## Kein Stufensystem mehr: Stärke kommt aus Ausrüstung & Fundstücken.
+func _refresh_gear() -> void:
+	var w: Dictionary = Game.equipped.get("melee", {})
+	var dmg := int(w.get("stats", {}).get("dmg", 0)) + int(Game.stat("melee_dmg"))
+	_level.text = "Leben %d   Rüstung %d   Waffe %d   Zauber +%d" % [int(Game.max_health()), int(Game.stat("armor")), dmg, int(Game.stat("spell_dmg"))]
 
 
 func _process(_delta: float) -> void:
@@ -288,12 +353,12 @@ func show_toast(text: String) -> void:
 
 func _refresh_inventory() -> void:
 	if Game.inventory.is_empty():
-		_inv_list.text = "(leer)" + ("\nAbyssfrucht: Glutfrucht" if Game.fruit == "ember" else "")
+		_inv_list.text = "(leer)"
 		return
 	var lines := []
 	for it in Game.inventory:
 		var cls: String = it["class"]
-		var tag: String = Game.CLASSES[cls]["name"] if Game.CLASSES.has(cls) else ("Ritter" if cls == "knight" else "alle")
+		var tag: String = Game.CLASSES[cls]["name"] if Game.CLASSES.has(cls) else "alle"
 		var rar: String = RARITY_NAMES.get(it.get("rarity", "common"), "?")
 		var st: Array = []
 		var stats: Dictionary = it.get("stats", {})
@@ -312,8 +377,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("class_1"):
 			Game.set_player_class("pirate")
 		elif event.is_action_pressed("class_2"):
-			Game.set_player_class("ninja")
-		elif event.is_action_pressed("class_3"):
 			Game.set_player_class("mage")
 		elif event.is_action_pressed("new_game") and has_save:
 			Game.new_game()
@@ -373,12 +436,12 @@ func _build_title(root: Control) -> void:
 	_title.add_child(box)
 	var t := _label(box, "SALTGRAVE", 96, Palette.color("gold"))
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	var s := _label(box, "Prototyp M0.2 - Tag & Nacht", 26, Palette.color("paper"))
+	var s := _label(box, "Prototyp 0.3 – Treibholz & Eisenwacht", 26, Palette.color("paper"))
 	s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	var sp := Control.new()
 	sp.custom_minimum_size = Vector2(0, 30)
 	box.add_child(sp)
-	var c := _label(box, "Wähle deinen Weg:   [1] Pirat     [2] Ninja     [3] Magier", 24, Color.WHITE)
+	var c := _label(box, "Wähle deinen Weg:   [1] Pirat     [2] Magier", 24, Color.WHITE)
 	c.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_class_label = _label(box, "", 20, Palette.color("sea_light").lightened(0.3))
 	_class_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

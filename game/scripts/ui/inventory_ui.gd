@@ -9,7 +9,7 @@ const RARITY := {"common": "Gewöhnlich", "uncommon": "Ungewöhnlich", "rare": "
 const STAT := {"melee_dmg": "Nahkampf", "ranged_dmg": "Fernkampf", "spell_dmg": "Zauber", "armor": "Rüstung",
 		"mana": "Mana", "speed": "Tempo %", "luck": "Glück", "breath": "Atemluft s", "swim_speed": "Schwimmen %",
 		"night_vision": "Nachtsicht", "ghost_res": "Geisterschutz %", "fire_res": "Feuerschutz %", "heal": "Heilung"}
-const CLASS_NAMES := {"pirate": "Pirat", "ninja": "Ninja", "mage": "Magier", "knight": "Ritter", "any": "alle Klassen"}
+const CLASS_NAMES := {"pirate": "Pirat", "mage": "Magier", "any": "alle Klassen"}
 
 var _stats: Label
 var _slots: VBoxContainer
@@ -88,13 +88,30 @@ func refresh() -> void:
 		return
 	var p := get_tree().get_first_node_in_group("player") as Player
 	var lines := [
-		"Stufe %d   ·   %s" % [Game.level, CLASS_NAMES.get(Game.player_class, "")],
-		"Leben %d   Ausdauer 100   Mana %d" % [int(Game.max_health()), int(100 + Game.stat("mana"))],
+		"%s   ·   Stärke kommt aus Beute, nicht aus Stufen" % CLASS_NAMES.get(Game.player_class, ""),
+		"Leben %d   Ausdauer 100   %s %d" % [int(Game.max_health()), "Mana" if Game.player_class == "mage" else "Fruchtkraft", int(Game.max_mana())],
 		"Nahkampf +%d   Fernkampf +%d   Zauber +%d" % [Game.stat("melee_dmg"), Game.stat("ranged_dmg"), Game.stat("spell_dmg")],
 		"Rüstung %d   Atemluft +%d s   Tempo +%d %%" % [Game.stat("armor"), Game.stat("breath"), Game.stat("speed")],
 	]
+	var w := Game.weapon_data("melee")
+	if not w.is_empty():
+		lines.append("Waffenart: %s (%d Schläge)" % [w.get("name", "?"), w.get("combo", []).size()])
+	var g := Game.weapon_data("ranged")
+	if not g.is_empty() and Game.player_class == "pirate":
+		lines.append("Schusswaffe: %s – Magazin %d, Nachladen %.1f s" % [g.get("name", "?"), int(g.get("mag", 1)), float(g.get("reload", 1.8))])
 	if Game.fruit != "":
-		lines.append("Abyssfrucht: Glutfrucht (%s)" % ", ".join(Game.fruit_skills.map(func(s: String) -> String: return Game.FRUIT_TREE["ember"][s]["name"])))
+		var names := []
+		var tiers: Array = Game.fruit_data().get("tiers", [])
+		for i in tiers.size():
+			names.append(("%s" if i < Game.fruit_tier else "(%s)") % tiers[i]["name"])
+		lines.append("Abyssfrucht: %s – %s" % [Game.fruit_data().get("name", "?"), " → ".join(names)])
+	elif Game.fruit_shards > 0:
+		lines.append("Fruchtsplitter: %d (stärken die nächste Frucht)" % Game.fruit_shards)
+	if not Game.known_spells.is_empty():
+		var sp := []
+		for i in Game.known_spells.size():
+			sp.append(Game.spell_data(i).get("name", "?"))
+		lines.append("Zauber: " + ", ".join(sp))
 	if p:
 		lines.append("Gold: %d Dublonen" % Game.gold)
 	_stats.text = "\n".join(lines)
@@ -145,11 +162,18 @@ func _item_button(it: Dictionary) -> Button:
 
 
 func _use(it: Dictionary) -> void:
+	var p := get_tree().get_first_node_in_group("player") as Player
 	if it.get("slot", "") == "fruit":
-		var p := get_tree().get_first_node_in_group("player") as Player
+		if Game.player_class != "pirate":
+			_detail.text = "[color=#E2453C]Nur Piraten wagen es, Abyssfrüchte zu essen.[/color]"
+			return
 		if p and p.combat:
 			toggle()
-			p.combat.eat_fruit()
+			p.combat.eat_specific(it.get("fruit", it["id"].trim_prefix("fruit_")), 1)
+		return
+	if it.get("slot", "") == "consumable":
+		Game.use_item(it, p)
+		refresh()
 		return
 	if not Game.equip(it):
 		_detail.text = "[color=#E2453C]Kann nicht angelegt werden – passt nicht zu deiner Klasse oder ist kein Ausrüstungsteil.[/color]"

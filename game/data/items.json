@@ -1,74 +1,101 @@
 {
- "_info": "Item-Datenbank. class: pirate|ninja|mage|knight|any. slot: melee|ranged|head|face|torso|back|hands|legs|feet|trinket|fruit|consumable. rarity: common|uncommon|rare|epic|legendary|cursed. stats: Werte, die das Item gibt.",
+ "_info": "Item-Datenbank. class: pirate|mage|any. slot: melee|ranged|head|torso|back|hands|legs|feet|trinket|fruit|spell|consumable|material. wtype verweist auf skills.json weapons. stats: health, armor, dmg (Waffenschaden), spell_dmg, cast_speed (%), mana, speed (%), breath, luck, ghost_res, fire_res ...",
  "items": [
   {
    "id": "wpn_cutlass_rusty",
    "name": "Rostiges Entermesser",
    "class": "pirate",
    "slot": "melee",
+   "wtype": "cutlass",
    "rarity": "common",
-   "desc": "Hat schon bessere Tage und schlimmere Hälse gesehen.",
    "stats": {
-    "melee_dmg": 8
-   }
+    "dmg": 14
+   },
+   "desc": "Hat schon bessere Tage und schlimmere Hälse gesehen."
+  },
+  {
+   "id": "wpn_cutlass_captain",
+   "name": "Kapitänssäbel 'Salzzunge'",
+   "class": "pirate",
+   "slot": "melee",
+   "wtype": "cutlass",
+   "rarity": "rare",
+   "stats": {
+    "dmg": 21,
+    "luck": 3
+   },
+   "desc": "Die Klinge schmeckt nach Meer und Sieg."
+  },
+  {
+   "id": "wpn_boarding_axe",
+   "name": "Enteraxt",
+   "class": "pirate",
+   "slot": "melee",
+   "wtype": "axe",
+   "rarity": "uncommon",
+   "stats": {
+    "dmg": 30
+   },
+   "desc": "Langsam, schwer – und danach ist das Gespräch vorbei."
   },
   {
    "id": "wpn_pistol_flintlock",
    "name": "Steinschlosspistole",
    "class": "pirate",
    "slot": "ranged",
+   "wtype": "pistol",
    "rarity": "common",
-   "desc": "Ein Schuss, dann Pulverdampf und Gebete.",
    "stats": {
-    "ranged_dmg": 22
-   }
+    "dmg": 32
+   },
+   "desc": "Ein Schuss, dann Pulverdampf und Nachladen."
+  },
+  {
+   "id": "wpn_pistol_double",
+   "name": "Doppelpistole",
+   "class": "pirate",
+   "slot": "ranged",
+   "wtype": "double_pistol",
+   "rarity": "rare",
+   "stats": {
+    "dmg": 28
+   },
+   "desc": "Zwei Läufe, zwei Probleme gelöst."
   },
   {
    "id": "wpn_blunderbuss",
    "name": "Donnerbüchse",
    "class": "pirate",
    "slot": "ranged",
+   "wtype": "blunderbuss",
    "rarity": "rare",
-   "desc": "Streut Blei wie ein betrunkener Sämann.",
    "stats": {
-    "ranged_dmg": 35,
-    "luck": 2
-   }
+    "dmg": 10
+   },
+   "desc": "Streut Blei wie ein betrunkener Sämann. Sechs Kugeln pro Schuss."
   },
   {
-   "id": "wpn_katana_splinter",
-   "name": "Splitterkatana",
-   "class": "ninja",
+   "id": "wpn_staff_ash",
+   "name": "Aschenstab",
+   "class": "mage",
    "slot": "melee",
    "rarity": "common",
-   "desc": "Die Klinge ist schartig, der Wille nicht.",
    "stats": {
-    "melee_dmg": 10,
-    "speed": 2
-   }
+    "spell_dmg": 6
+   },
+   "desc": "Fokus für Zauber. Glimmt, wenn man ihn wütend macht."
   },
   {
-   "id": "wpn_bow_short",
-   "name": "Nebelbogen",
-   "class": "ninja",
-   "slot": "ranged",
-   "rarity": "common",
-   "desc": "Leise wie Nebel auf dem Wasser.",
+   "id": "wpn_staff_storm",
+   "name": "Sturmglas-Stab",
+   "class": "mage",
+   "slot": "melee",
+   "rarity": "epic",
    "stats": {
-    "ranged_dmg": 14
-   }
-  },
-  {
-   "id": "wpn_shuriken_set",
-   "name": "Rabenschwingen-Shuriken",
-   "class": "ninja",
-   "slot": "ranged",
-   "rarity": "rare",
-   "desc": "Sieben Sterne, sieben Wunden.",
-   "stats": {
-    "ranged_dmg": 9,
-    "speed": 3
-   }
+    "spell_dmg": 16,
+    "cast_speed": 10
+   },
+   "desc": "Im Glas tobt ein kleines Gewitter."
   },
   {
    "id": "wpn_wand_driftwood",
@@ -76,35 +103,90 @@
    "class": "mage",
    "slot": "ranged",
    "rarity": "common",
-   "desc": "Riecht nach Salz und alter Magie.",
    "stats": {
-    "spell_dmg": 10,
+    "cast_speed": 10,
     "mana": 10
-   }
+   },
+   "desc": "Zweithand-Fokus: schnelleres Wirken."
   },
   {
-   "id": "wpn_staff_ash",
-   "name": "Aschenstab",
+   "id": "spell_arcane_orb",
+   "name": "Zauberbuch: Arkane Kugel",
    "class": "mage",
-   "slot": "melee",
-   "rarity": "rare",
-   "desc": "Glimmt, wenn man ihn wütend macht.",
-   "stats": {
-    "spell_dmg": 16,
-    "fire_res": 10
-   }
+   "slot": "spell",
+   "spell": "arcane_orb",
+   "rarity": "common",
+   "stats": {},
+   "desc": "Der erste Zauber jedes Lehrlings."
   },
   {
-   "id": "wpn_longsword_iron",
-   "name": "Eisernes Langschwert",
-   "class": "knight",
-   "slot": "melee",
-   "rarity": "common",
-   "desc": "Geschmiedet im Eisenhafen, gestempelt vom Orden.",
-   "stats": {
-    "melee_dmg": 12,
-    "armor": 2
-   }
+   "id": "spell_frost_lance",
+   "name": "Zauberbuch: Frostlanze",
+   "class": "mage",
+   "slot": "spell",
+   "spell": "frost_lance",
+   "rarity": "rare",
+   "stats": {},
+   "desc": "Durchbohrt mehrere Gegner und verlangsamt sie."
+  },
+  {
+   "id": "spell_chain_lightning",
+   "name": "Zauberbuch: Kettenblitz",
+   "class": "mage",
+   "slot": "spell",
+   "spell": "chain_lightning",
+   "rarity": "epic",
+   "stats": {},
+   "desc": "Springt von Gegner zu Gegner und betäubt."
+  },
+  {
+   "id": "spell_fire_nova",
+   "name": "Zauberbuch: Feuerring",
+   "class": "mage",
+   "slot": "spell",
+   "spell": "fire_nova",
+   "rarity": "rare",
+   "stats": {},
+   "desc": "Eine Feuerwelle rund um dich – für Umzingelte."
+  },
+  {
+   "id": "fruit_storm",
+   "name": "Sturmfrucht",
+   "class": "pirate",
+   "slot": "fruit",
+   "fruit": "storm",
+   "rarity": "legendary",
+   "stats": {},
+   "desc": "Knistert in der Hand. Elektroschock → Blitz → Donner."
+  },
+  {
+   "id": "fruit_ember",
+   "name": "Glutfrucht",
+   "class": "pirate",
+   "slot": "fruit",
+   "fruit": "ember",
+   "rarity": "legendary",
+   "stats": {},
+   "desc": "Warm wie ein Herz. Funke → Feuerball → Flammensäule."
+  },
+  {
+   "id": "fruit_frost",
+   "name": "Frostfrucht",
+   "class": "pirate",
+   "slot": "fruit",
+   "fruit": "frost",
+   "rarity": "legendary",
+   "stats": {},
+   "desc": "Eiskalt. Frostsplitter → Eislanze → Blizzard."
+  },
+  {
+   "id": "fruit_shard",
+   "name": "Fruchtsplitter",
+   "class": "pirate",
+   "slot": "material",
+   "rarity": "epic",
+   "stats": {},
+   "desc": "Schaltet die nächste Stufe deiner Abyssfrucht frei."
   },
   {
    "id": "clo_head_tricorn_dented",
@@ -112,42 +194,47 @@
    "class": "pirate",
    "slot": "head",
    "rarity": "common",
-   "desc": "Mit Einschussloch. Nicht vom Vorbesitzer.",
    "stats": {
+    "armor": 3,
+    "health": 5
+   },
+   "desc": "Mit Einschussloch. Nicht vom Vorbesitzer."
+  },
+  {
+   "id": "clo_head_mage_hat_ash",
+   "name": "Aschenhut",
+   "class": "mage",
+   "slot": "head",
+   "rarity": "uncommon",
+   "stats": {
+    "mana": 15,
     "armor": 2
-   }
+   },
+   "desc": "Die Krempe glimmt noch."
   },
   {
-   "id": "trk_compass_cursed",
-   "name": "Verfluchter Kompass",
+   "id": "clo_head_iron_helm",
+   "name": "Eiserner Topfhelm",
    "class": "any",
-   "slot": "trinket",
-   "rarity": "cursed",
-   "desc": "Zeigt nicht nach Norden. Zeigt auf etwas, das dich will.",
+   "slot": "head",
+   "rarity": "uncommon",
    "stats": {
-    "luck": 10,
-    "ghost_res": -15
-   }
+    "armor": 8,
+    "health": 10
+   },
+   "desc": "Aus der Rüstkammer von Eisenwacht."
   },
   {
-   "id": "con_rum",
-   "name": "Flasche Grog",
+   "id": "clo_torso_leather_vest",
+   "name": "Lederweste",
    "class": "any",
-   "slot": "consumable",
+   "slot": "torso",
    "rarity": "common",
-   "desc": "Heilt ein wenig. Und ein wenig zu viel.",
    "stats": {
-    "heal": 25
-   }
-  },
-  {
-   "id": "fruit_ember",
-   "name": "Glutfrucht (unbekannt)",
-   "class": "any",
-   "slot": "fruit",
-   "rarity": "legendary",
-   "desc": "Warm wie ein Herz. Pulsiert. Wer sie isst, wird vom Meer gehasst.",
-   "stats": {}
+    "armor": 5,
+    "health": 15
+   },
+   "desc": "Riecht nach Pulver und Abenteuer."
   },
   {
    "id": "clo_torso_diver_vest",
@@ -157,9 +244,23 @@
    "rarity": "rare",
    "stats": {
     "breath": 10,
-    "swim_speed": 5
+    "armor": 4,
+    "health": 10
    },
    "desc": "Riecht nach Salz und Glück."
+  },
+  {
+   "id": "clo_torso_knight_mail",
+   "name": "Kettenhemd des Ordens",
+   "class": "any",
+   "slot": "torso",
+   "rarity": "rare",
+   "stats": {
+    "armor": 14,
+    "health": 20,
+    "speed": -5
+   },
+   "desc": "Schwer, aber es hält Goblinmesser ab."
   },
   {
    "id": "clo_back_lantern_coat",
@@ -170,9 +271,34 @@
    "stats": {
     "night_vision": 1,
     "ghost_res": 15,
-    "armor": 4
+    "armor": 4,
+    "health": 15
    },
    "desc": "Innen eingenähte Glühwürmchen. Die Toten mögen das nicht."
+  },
+  {
+   "id": "clo_hands_gauntlets",
+   "name": "Fechthandschuhe",
+   "class": "any",
+   "slot": "hands",
+   "rarity": "uncommon",
+   "stats": {
+    "dmg": 3,
+    "armor": 2
+   },
+   "desc": "Fester Griff, festere Schläge."
+  },
+  {
+   "id": "clo_legs_sailor_pants",
+   "name": "Seemannshose",
+   "class": "any",
+   "slot": "legs",
+   "rarity": "common",
+   "stats": {
+    "armor": 3,
+    "speed": 3
+   },
+   "desc": "Weit, bequem, salzverkrustet."
   },
   {
    "id": "clo_feet_sea_boots",
@@ -182,33 +308,33 @@
    "rarity": "uncommon",
    "stats": {
     "armor": 2,
-    "speed": 3
+    "speed": 5
    },
    "desc": "Rutschfest. Meistens."
   },
   {
-   "id": "clo_hands_ninja_wraps",
-   "name": "Nebelbandagen",
-   "class": "ninja",
-   "slot": "hands",
-   "rarity": "rare",
+   "id": "trk_compass_cursed",
+   "name": "Verfluchter Kompass",
+   "class": "any",
+   "slot": "trinket",
+   "rarity": "cursed",
    "stats": {
-    "melee_dmg": 3,
-    "speed": 4
+    "luck": 10,
+    "ghost_res": -15
    },
-   "desc": "Leise wie fallender Nebel."
+   "desc": "Zeigt nicht nach Norden. Zeigt auf etwas, das dich will."
   },
   {
-   "id": "clo_head_mage_hat_ash",
-   "name": "Aschenhut",
-   "class": "mage",
-   "slot": "head",
+   "id": "trk_goblin_tooth",
+   "name": "Goblinzahn-Kette",
+   "class": "any",
+   "slot": "trinket",
    "rarity": "uncommon",
    "stats": {
-    "mana": 15,
-    "fire_res": 5
+    "dmg": 2,
+    "health": 10
    },
-   "desc": "Die Krempe glimmt noch."
+   "desc": "Trophäe. Riecht übel."
   },
   {
    "id": "clo_head_drowned_crown",
@@ -217,11 +343,22 @@
    "slot": "head",
    "rarity": "legendary",
    "stats": {
-    "armor": 8,
-    "ghost_res": 40,
-    "luck": 5
+    "armor": 10,
+    "health": 25,
+    "ghost_res": 40
    },
-   "desc": "Geisterschiffe zögern, wenn sie dich sehen."
+   "desc": "Geister zögern, wenn sie dich sehen."
+  },
+  {
+   "id": "con_rum",
+   "name": "Flasche Grog",
+   "class": "any",
+   "slot": "consumable",
+   "rarity": "common",
+   "stats": {
+    "heal": 35
+   },
+   "desc": "Heilt 35 Leben. [Klick] trinken."
   },
   {
    "id": "mat_ghost_essence",
@@ -230,7 +367,40 @@
    "slot": "material",
    "rarity": "epic",
    "stats": {},
-   "desc": "Kalt, leuchtend, flüsternd. Schmiede wollen sie für legendäre Ausrüstung."
+   "desc": "Kalt, leuchtend, flüsternd."
   }
- ]
+ ],
+ "loot": {
+  "tier1": {
+   "con_rum": 5,
+   "clo_torso_leather_vest": 2,
+   "clo_legs_sailor_pants": 2,
+   "clo_feet_sea_boots": 2,
+   "clo_head_tricorn_dented": 2,
+   "clo_head_mage_hat_ash": 2,
+   "trk_goblin_tooth": 1,
+   "wpn_boarding_axe": 1,
+   "spell_frost_lance": 1
+  },
+  "tier2": {
+   "con_rum": 3,
+   "wpn_pistol_double": 2,
+   "wpn_blunderbuss": 2,
+   "wpn_cutlass_captain": 1,
+   "clo_hands_gauntlets": 2,
+   "clo_head_iron_helm": 2,
+   "clo_torso_knight_mail": 1,
+   "spell_fire_nova": 2,
+   "spell_chain_lightning": 1,
+   "fruit_shard": 2,
+   "trk_compass_cursed": 1
+  },
+  "boss": {
+   "fruit_shard": 3,
+   "clo_back_lantern_coat": 2,
+   "wpn_staff_storm": 2,
+   "clo_head_drowned_crown": 1,
+   "spell_chain_lightning": 2
+  }
+ }
 }

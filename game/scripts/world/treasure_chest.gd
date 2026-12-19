@@ -8,9 +8,10 @@ const MODEL_ID := "prop_chest_01"
 
 @export var gold_min: int = 40
 @export var gold_max: int = 160
-@export var allow_fruit: bool = false
 @export var fixed_item: String = ""
 @export var variant: String = "normal" ## normal | legendary | ghost
+@export var loot_table: String = "tier1"
+@export var loot_count: int = 1
 
 var opened := false
 var _lid: Node3D
@@ -64,7 +65,6 @@ func interact(_player: Node3D) -> void:
 		return
 	opened = true
 	Game.opened_chests.append(str(name))
-	Game.add_xp(40 if allow_fruit else 25)
 	if _lid:
 		var tw := create_tween()
 		tw.tween_property(_lid, "rotation_degrees:x", 105.0, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
@@ -72,7 +72,12 @@ func interact(_player: Node3D) -> void:
 	tw2.tween_property(_glow, "light_energy", 0.0, 1.5)
 	var gold := randi_range(gold_min, gold_max)
 	Game.add_gold(gold)
-	var item_id := fixed_item if fixed_item != "" else Game.roll_loot(allow_fruit)
-	Game.add_item(item_id)
-	var item: Dictionary = Game.item_db.get(item_id, {"name": item_id})
-	Game.notify("Gefunden: %d Dublonen + %s" % [gold, item["name"]])
+	var names: Array = []
+	var ids: Array = [fixed_item] if fixed_item != "" else []
+	while ids.size() < loot_count:
+		ids.append(Game.roll_loot(loot_table))
+	for id in ids:
+		Game.add_item(id)
+		names.append(Game.item_db.get(id, {"name": id})["name"])
+	Vfx.burst(global_position + Vector3.UP, Palette.color("gold"), 30, 5.0, 0.1, 0.8, 4.0)
+	Game.notify("Gefunden: %d Dublonen + %s" % [gold, ", ".join(names)])

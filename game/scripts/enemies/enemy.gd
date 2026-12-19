@@ -56,6 +56,10 @@ var _posture_regen_delay := 0.0
 var _stun := 0.0
 var _grab_t := 0.0
 var _wander := Vector3.ZERO
+var _slow := 0.0
+## Geister-Variante: nur Magie und Fruchtkräfte verletzen sie
+var ghostly := false ## Geister: nur Magie/Früchte wirken, durchscheinend
+var _base_overlay: Material = null
 
 
 func _ready() -> void:
@@ -83,6 +87,18 @@ func _ready() -> void:
 	for mi in _visual.find_children("*", "MeshInstance3D", true, false):
 		_flash_meshes.append(mi)
 	_telegraph_mat = Vfx.glow_mat(Color(1, 0.6, 0.1, 0.0), true, 2.0).duplicate()
+	if ghostly:
+		var gc := Palette.color("ghost_glow")
+		_base_overlay = Vfx.glow_mat(Color(gc.r, gc.g, gc.b, 0.55), true, 1.6)
+		for mi in _flash_meshes:
+			(mi as MeshInstance3D).transparency = 0.55
+			(mi as MeshInstance3D).material_overlay = _base_overlay
+		var gl := OmniLight3D.new()
+		gl.light_color = gc
+		gl.light_energy = 1.2
+		gl.omni_range = 5.0
+		gl.position = Vector3(0, height * 0.6, 0)
+		add_child(gl)
 	_setup_attacks()
 	_play("idle")
 
@@ -123,8 +139,16 @@ func stun(t: float) -> void:
 	_play("hit")
 
 
+func apply_slow(t: float) -> void:
+	_slow = maxf(_slow, t)
+	Vfx.burst(hit_center(), Color("9CEBFF"), 10, 2.0, 0.1, 0.6, 1.0)
+
+
 func take_damage(amount: float, kind: String, from: Vector3) -> void:
 	if state == S.DEAD:
+		return
+	if ghostly and kind != "magic" and kind != "fruit":
+		Vfx.number(hit_center() + Vector3.UP * height * 0.5, "IMMUN", Color(0.75, 0.8, 0.85))
 		return
 	hp -= amount
 	posture += amount * (0.9 if kind != "magic" else 0.6)
@@ -174,7 +198,7 @@ func _hit_flash() -> void:
 func _restore_overlay() -> void:
 	for mi in _flash_meshes:
 		if is_instance_valid(mi):
-			(mi as MeshInstance3D).material_overlay = _telegraph_mat if _phase == "windup" else null
+			(mi as MeshInstance3D).material_overlay = _telegraph_mat if _phase == "windup" else _base_overlay
 
 
 func _die() -> void:
@@ -214,6 +238,7 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 	_vulnerable = maxf(0.0, _vulnerable - delta)
+	_slow = maxf(0.0, _slow - delta)
 	_posture_regen_delay -= delta
 	if _posture_regen_delay <= 0.0:
 		posture = maxf(0.0, posture - max_posture * 0.15 * delta)
@@ -267,6 +292,8 @@ func _physics_process(delta: float) -> void:
 				state = S.COMBAT
 			elif _grab_t <= 0.0:
 				_throw_grabbed()
+	if _slow > 0.0:
+		hv *= 0.45
 	if state not in [S.ATTACK, S.STAGGER]:
 		velocity.x = move_toward(velocity.x, hv.x, 20.0 * delta)
 		velocity.z = move_toward(velocity.z, hv.z, 20.0 * delta)
@@ -379,7 +406,7 @@ func _end_attack() -> void:
 	_atk = {}
 	for mi in _flash_meshes:
 		if is_instance_valid(mi):
-			(mi as MeshInstance3D).material_overlay = null
+			(mi as MeshInstance3D).material_overlay = _base_overlay
 
 
 func _tick_attack(to: Vector3, dist: float, delta: float) -> Vector3:

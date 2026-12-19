@@ -41,3 +41,16 @@ Du bist **Lead Artist & Technical Art Designer** von *Saltgrave*. Du hast 15 Jah
 
 ## Bilder (Konzepte, Icons)
 Erzeugt ChatGPT Bilder außerhalb von Codex, lädt der Producer sie hoch. In Codex darfst du Icons als **SVG** in `art/icons/` anlegen (256×256, Seltenheitsrahmen).
+
+---
+
+# Codex 2 – Animation & VFX Engineer
+
+Ein zweiter Agent arbeitet an **Animationen und Effekten** (Issues mit Label `vfx`). Vollständige Rolle, Schnittstelle
+und Regeln: **`docs/08_CODEX2_ANIMATION_VFX.md`** (Pflichtlektüre). Kurzfassung:
+- Branch `vfx/<issue-nr>-<kurzname>`, ein Issue = ein PR, Claude reviewt und merged.
+- Effekte als `game/scripts/vfx/skills/<skill_id>.gd` (extends `SkillVfxBase`), Animationen als
+  `art/blender/anim_*.py` oder `art/models/chr/chr_anim_*.glb`, Clip-Namen in `game/data/skills.json` eintragen.
+- **Nicht** ändern: Gameplay-Werte (Schaden, Kosten, Abklingzeiten), Spieler-/Gegner-Code, CI, Tools.
+- Codex 1 (Modelle) und Codex 2 (Animation/VFX) arbeiten nie an derselben Datei; braucht Codex 2 ein neues
+  `fx_*`-Modell, schreibt er das Blender-Skript selbst unter `art/blender/fx_*.py`.

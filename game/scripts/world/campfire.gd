@@ -1,8 +1,8 @@
 class_name Campfire
 extends StaticBody3D
 ## Lagerfeuer = Speicherpunkt + Rastplatz.
-## [E] Rasten: speichert, heilt, wandelt gesammelte Erfahrung in Stufen um (nur hier!)
-## und überspringt nachts die Nacht. Wer nachts nicht rastet, lockt Geisterschiffe an.
+## [E] Rasten: speichert, heilt, füllt Munition/Mana auf und überspringt nachts die Nacht.
+## Kein Stufenaufstieg mehr – Stärke kommt aus Beute. Wer nachts nicht rastet, lockt Geister an.
 ## Modell-ID: "prop_campfire_01" (Feuer als Objekt "fire", Marker "MKR_flame").
 
 const MODEL_ID := "prop_campfire_01"
@@ -70,8 +70,8 @@ func _process(delta: float) -> void:
 
 func get_prompt(_player: Node3D) -> String:
 	if DayNight.instance and DayNight.instance.is_night():
-		return "[E] Rasten: Nacht überspringen, speichern, aufsteigen"
-	return "[E] Am Lagerfeuer rasten: speichern, aufsteigen"
+		return "[E] Rasten: Nacht überspringen, heilen, speichern"
+	return "[E] Am Lagerfeuer rasten: heilen, Munition auffüllen, speichern"
 
 
 func interact(_player: Node3D) -> void:

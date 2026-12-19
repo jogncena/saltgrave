@@ -15,6 +15,10 @@ var shooter: Node = null
 ## Gegner-Geschoss: trifft den Spieler (Block/Parade/Barriere/Ausweichen möglich)
 var hits_player := false
 var attack: Dictionary = {}
+## Fähigkeit (skills.json) – für Status-Effekte (stun/slow) und Skill-VFX
+var ability: Dictionary = {}
+var pierce := 0
+var _pierced: Array = []
 
 var _trail: CPUParticles3D
 var _light: OmniLight3D
@@ -38,6 +42,21 @@ func _ready() -> void:
 			_orb(Palette.color("fire_glow"), 0.18)
 			_add_trail(Palette.color("fire_glow"), 0.12, 0.3, 40)
 			_add_light(Palette.color("fire_glow"), 2.0, 4.0)
+		"frost":
+			var mi := MeshInstance3D.new()
+			var pm := PrismMesh.new()
+			pm.size = Vector3(0.16, 0.7, 0.16)
+			mi.mesh = pm
+			mi.rotation_degrees = Vector3(-90, 0, 0)
+			mi.material_override = Vfx.glow_mat(Color("CFF6FF"), true, 3.0)
+			add_child(mi)
+			_add_trail(Color("9CEBFF"), 0.16, 0.35, 50)
+			_add_light(Color("9CEBFF"), 1.8, 4.0)
+		"storm":
+			_orb(Color(1, 1, 0.9), 0.16)
+			_orb(Color("C9B8FF"), 0.3, 0.5)
+			_add_trail(Color("C9B8FF"), 0.12, 0.25, 60)
+			_add_light(Color("C9B8FF"), 2.5, 5.0)
 		"spear":
 			var sp := Mesher.part(self, Mesher.cyl(0.03, 0.03, 1.4, 6), "wood", Vector3.ZERO, Vector3(90, 0, 0))
 			Mesher.part(sp, Mesher.cyl(0.0, 0.07, 0.25, 6), "stone_dark", Vector3(0, -0.8, 0), Vector3(180, 0, 0))
@@ -152,9 +171,18 @@ func _physics_process(delta: float) -> void:
 	for e in get_tree().get_nodes_in_group("damageable"):
 		if e == shooter or not is_instance_valid(e) or (hits_player and e is Enemy):
 			continue
+		if _pierced.has(e):
+			continue
 		var hit_r: float = e.hit_radius() if e.has_method("hit_radius") else 1.0
 		var c: Vector3 = e.hit_center() if e.has_method("hit_center") else (e as Node3D).global_position
 		if _seg_dist(from, to, c) < hit_r:
+			if pierce > 0:
+				# Durchschlag: treffen, weiterfliegen
+				pierce -= 1
+				_pierced.append(e)
+				AbilityCaster.hit(e, damage, kind, c, ability)
+				SkillVfx.play(ability.get("id", ""), ability.get("element", "magic"), "impact", {"pos": c, "heavy": false})
+				continue
 			_explode(c, e)
 			return
 	var q := PhysicsRayQueryParameters3D.create(from, to, 1)
@@ -196,10 +224,14 @@ func _explode(pos: Vector3, target: Node) -> void:
 		Vfx.smoke(pos, Color(0.25, 0.22, 0.2), 14, 1.2)
 		Vfx.shake(0.45, 0.3)
 	elif target:
-		target.take_damage(damage, kind, pos)
-	if target and has_meta("skill") and get_meta("skill") == "spark":
-		Game.fruit_progress_add("spark_hits", 1)
-	Vfx.impact(pos, kind, heavy)
+		if ability.is_empty():
+			target.take_damage(damage, kind, pos)
+		else:
+			AbilityCaster.hit(target, damage, kind, pos, ability)
+	if ability.is_empty():
+		Vfx.impact(pos, kind, heavy)
+	else:
+		SkillVfx.play(ability.get("id", ""), ability.get("element", "magic"), "impact", {"pos": pos, "heavy": heavy or aoe > 0.0})
 	# Partikel-Schweif nachglühen lassen statt abrupt zu löschen
 	if _trail:
 		_trail.emitting = false

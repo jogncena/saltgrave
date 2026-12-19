@@ -11,7 +11,7 @@ Meile  Tag&Nacht Kampf Segel Kanonen Tiefe Kronmeer Fraktionen Insel Koop Endgam
 ## M0 „Erste Seemeile“ ✅
 Ozean (Wellen in Shader **und** Physik identisch), Auftriebsphysik, Ruderboot, Laufen/Schwimmen/Tauchen/Klettern, Inseln, Truhen, Wrack mit Abyssfrucht, Klassenwahl, Schaluppe vor Anker, automatischer Windows-Build, Asset-Pipeline mit automatischem Platzhalter-Tausch.
 
-## M0.2 „Tag & Nacht“ ✅ (dieser Stand)
+## M0.2 „Tag & Nacht“ ✅
 - **Tag-/Nachtzyklus** (20 Min. pro Spieltag): knalliger Sonnentag, Abendrot, düstere Mondnacht. Neue Palette v2.
 - **Lagerfeuer:** rasten, **Nacht überspringen**, **speichern** (nur hier), **aufsteigen** (EP sammeln sich, Stufen nur am Feuer), Respawn-Punkt.
 - **Geisterschiffe:** erscheinen ab 23 Uhr, wenn man nicht rastet, jagen den Spieler, gleiten durch alles hindurch, Geisterkälte schadet. Bei Sonnenaufgang verschwinden sie.
@@ -19,7 +19,7 @@ Ozean (Wellen in Shader **und** Physik identisch), Auftriebsphysik, Ruderboot, L
 - **Items mit Werten und 6 Seltenheitsstufen**, erste Kleidungsteile.
 - Spielstand fortsetzen / neues Spiel.
 
-## M1 „Klinge & Pulver“ – L (in Arbeit)
+## M1 „Klinge & Pulver“ – L ✅ (aufgegangen in M1.5)
 **Erledigt:** Grafik-Paket 1 von Codex integriert (Truhen, Ruderboot, Lager, Geisterschaluppe, Natur-Kit) · Nahkampf-Kombo, Pistole, Bogen, Zauberstab · Ertrunkene als Gegner · Glutfrucht mit Funke → Feuerball (Freischalten + Meistern am Lagerfeuer) · Salzfluch (Fruchtträger sinken) · Geisterschiffe nur durch Magie/Frucht verwundbar · Ausrüstung mit Werten (automatisch anlegen) · Effekt-System (`docs/07_ANIMATION_VFX.md`)
 **Kampf 2.0 (erledigt):** Schulterkamera, Zielen, Lock-on, Block/Parade, Magier-Barriere, perfektes Ausweichen mit Zeitlupe, Ausdauer/Mana, Waffen sichtbar in der Hand, Codex-Figuren mit Animationen
 **Gegner (erledigt):** Muster-KI (Umkreisen, verzögerte Schläge, Kombos, Sprungangriffe, Packgriffe, Haltungsbruch) – Ertrunkene, Goblins, Trolle, **Boss Mutter Morast** mit 2 Phasen
@@ -32,6 +32,17 @@ Ozean (Wellen in Shader **und** Physik identisch), Auftriebsphysik, Ruderboot, L
 - **Kleidung ausrüsten** (alle Slots, Werte wirken, Seltenheitsrahmen im Inventar, Aussehen übernehmen)
 - Nahkampf + Fernkampf je Klasse (Pistole, Bogen, Zauberstab), Talentpunkte am Lagerfeuer verteilen
 - Gegner: Ertrunkene an Land. **Boss: Mutter Morast** (Mangrovenschlund)
+
+## M1.5 „Treibholz & Eisenwacht“ ✅ (Stand 0.3)
+Kurswechsel nach Spieltest: **erst eine Insel richtig, dann das Meer.**
+- Eine große Hauptinsel (Startlager, Fruchtschrein, 2 Goblin-Lager, Ruinen, zufällige Gegnergruppen,
+  Dungeon „Sumpfgrotte“ mit Tor-Arena und Boss) + Mittelalterinsel „Eisenwacht“ über eine Brücke
+  (Stadtmauer, Häuser, Markt, Goblin-Häuptling als Zwischenboss). Viele kleine Inseln entfernt.
+- Boote pausiert (Steuerung zu schnell – wird in M2 überarbeitet). Ninja pausiert.
+- Kampfsystem 3: freie Laufrichtung (Figur nicht an die Kamera gebunden), Pistole in der rechten Hand mit
+  Magazin + Nachladen, Anti-Spam, Magier wirkt echte Zauber mit Wirkzeit, Früchte mit 3 Stufen.
+- Kein Stufensystem: Stärke nur über Beute (Beutetabellen tier1/tier2/boss), siehe `docs/09_BALANCING.md`.
+- Codex 2 (Animation & VFX) eingeführt: `docs/08_CODEX2_ANIMATION_VFX.md`.
 
 ## M2 „Wind in den Segeln“ – L
 - Schaluppe (Rostwerft-Aufgabe), begehbares Deck, Wind & Segel, Steuerrad, Anker, Kompass, Kartentisch

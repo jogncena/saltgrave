@@ -1,0 +1,36 @@
+{
+ "_info": "Kampf-Daten (Balancing & Animations-Timing). Zeiten in Sekunden. anim = Animationsname am Charaktermodell. Codex 2 darf Timings und anim-Namen hier anpassen (siehe AGENTS.md).",
+ "weapons": {
+  "cutlass": {"name": "Entermesser", "combo": [
+   {"anim": "attack_1", "windup": 0.18, "active": 0.1, "recover": 0.34, "mult": 1.0, "reach": 2.5, "arc": 90, "stamina": 12, "lunge": 4.0},
+   {"anim": "attack_2", "windup": 0.16, "active": 0.1, "recover": 0.36, "mult": 1.1, "reach": 2.5, "arc": 90, "stamina": 12, "lunge": 4.0},
+   {"anim": "attack_3", "windup": 0.34, "active": 0.14, "recover": 0.55, "mult": 1.9, "reach": 3.0, "arc": 130, "stamina": 22, "lunge": 7.0, "heavy": true}]},
+  "axe": {"name": "Enteraxt", "combo": [
+   {"anim": "attack_3", "windup": 0.45, "active": 0.14, "recover": 0.6, "mult": 1.0, "reach": 2.8, "arc": 110, "stamina": 24, "lunge": 5.0, "heavy": true},
+   {"anim": "attack_3", "windup": 0.4, "active": 0.14, "recover": 0.7, "mult": 1.45, "reach": 3.0, "arc": 140, "stamina": 28, "lunge": 6.0, "heavy": true}]},
+  "pistol": {"name": "Steinschlosspistole", "anim": "shoot_pistol", "recover": 0.3, "mag": 1, "reload": 1.8, "reload_anim": "reload_pistol", "speed": 140, "pellets": 1, "spread": 0.0},
+  "double_pistol": {"name": "Doppelpistole", "anim": "shoot_pistol", "recover": 0.28, "mag": 2, "reload": 2.4, "reload_anim": "reload_pistol", "speed": 140, "pellets": 1, "spread": 0.0},
+  "blunderbuss": {"name": "Donnerbüchse", "anim": "shoot_pistol", "recover": 0.45, "mag": 1, "reload": 2.8, "reload_anim": "reload_pistol", "speed": 90, "pellets": 6, "spread": 7.0}
+ },
+ "defense": {"dodge_stamina": 20, "block_stamina_mult": 1.6, "parry_window": 0.22, "perfect_dodge_window": 0.25, "stamina_regen": 28, "mana_regen": 7},
+ "spells": {
+  "arcane_orb": {"name": "Arkane Kugel", "type": "projectile", "cast": 0.38, "recover": 0.3, "mana": 8, "cd": 0.55, "dmg": 22, "speed": 34, "anim": "cast_bolt", "element": "magic"},
+  "frost_lance": {"name": "Frostlanze", "type": "projectile", "cast": 0.75, "recover": 0.4, "mana": 18, "cd": 1.6, "dmg": 42, "speed": 48, "pierce": 3, "slow": 2.0, "anim": "cast_bolt", "element": "frost"},
+  "chain_lightning": {"name": "Kettenblitz", "type": "chain", "cast": 0.6, "recover": 0.4, "mana": 24, "cd": 3.0, "dmg": 30, "range": 18, "jumps": 3, "stun": 0.6, "anim": "cast_fireball", "element": "storm"},
+  "fire_nova": {"name": "Feuerring", "type": "nova", "cast": 0.9, "recover": 0.6, "mana": 30, "cd": 6.0, "dmg": 45, "radius": 5.5, "anim": "cast_fireball", "element": "fire"}
+ },
+ "fruits": {
+  "storm": {"name": "Sturmfrucht", "tiers": [
+   {"id": "storm_shock", "name": "Elektroschock", "type": "cone", "cast": 0.25, "recover": 0.35, "energy": 12, "cd": 1.2, "dmg": 18, "range": 4.5, "arc": 75, "stun": 0.8, "anim": "cast_bolt", "element": "storm"},
+   {"id": "storm_bolt", "name": "Blitz", "type": "chain", "cast": 0.45, "recover": 0.4, "energy": 22, "cd": 3.0, "dmg": 30, "range": 20, "jumps": 2, "stun": 0.5, "anim": "cast_bolt", "element": "storm"},
+   {"id": "storm_thunder", "name": "Donner", "type": "strike", "cast": 0.9, "recover": 0.7, "energy": 45, "cd": 10.0, "dmg": 85, "radius": 6.0, "delay": 0.5, "stun": 1.5, "anim": "cast_fireball", "element": "storm"}]},
+  "ember": {"name": "Glutfrucht", "tiers": [
+   {"id": "ember_spark", "name": "Funke", "type": "projectile", "cast": 0.2, "recover": 0.3, "energy": 8, "cd": 0.6, "dmg": 16, "speed": 40, "anim": "cast_bolt", "element": "fire"},
+   {"id": "ember_fireball", "name": "Feuerball", "type": "projectile", "cast": 0.55, "recover": 0.45, "energy": 22, "cd": 2.6, "dmg": 40, "speed": 24, "aoe": 3.5, "anim": "cast_fireball", "element": "fire"},
+   {"id": "ember_pillar", "name": "Flammensäule", "type": "pillar", "cast": 0.85, "recover": 0.6, "energy": 45, "cd": 10.0, "dmg": 22, "ticks": 5, "radius": 3.2, "anim": "cast_fireball", "element": "fire"}]},
+  "frost": {"name": "Frostfrucht", "tiers": [
+   {"id": "frost_shards", "name": "Frostsplitter", "type": "projectile", "cast": 0.25, "recover": 0.35, "energy": 10, "cd": 1.0, "dmg": 10, "speed": 38, "pellets": 3, "spread": 8.0, "slow": 1.5, "anim": "cast_bolt", "element": "frost"},
+   {"id": "frost_lance_fruit", "name": "Eislanze", "type": "projectile", "cast": 0.6, "recover": 0.4, "energy": 22, "cd": 3.0, "dmg": 45, "speed": 50, "pierce": 4, "slow": 2.5, "anim": "cast_bolt", "element": "frost"},
+   {"id": "frost_blizzard", "name": "Blizzard", "type": "zone", "cast": 0.9, "recover": 0.6, "energy": 45, "cd": 12.0, "dmg": 12, "ticks": 6, "radius": 7.0, "slow": 1.0, "anim": "cast_fireball", "element": "frost"}]}
+ }
+}

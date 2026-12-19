@@ -12,7 +12,13 @@ const SEABED := -18.0
 @export var style: String = "forest" ## forest | rocky | ruins | jungle
 @export var island_name: String = ""
 @export_multiline var goal: String = ""
+## Planierte Flächen für Lager/Stadt/Dungeon: [Vector2 (lokal), Radius, Höhe]
+var flat_zones: Array = []
+## Bereiche ohne Bäume/Felsen: [Vector2, Radius]
+var clear_zones: Array = []
 @export var cell: float = 3.0
+@export var warp: float = 0.32 ## Küstenunregelmäßigkeit
+@export var density: float = 1.0 ## Vegetationsdichte (Multiplikator)
 
 var noise := FastNoiseLite.new()
 var detail := FastNoiseLite.new()
@@ -20,9 +26,14 @@ var hills := FastNoiseLite.new()
 var rng := RandomNumberGenerator.new()
 
 
-func _ready() -> void:
-	collision_layer = 1
-	collision_mask = 0
+var _prepared := false
+
+
+## Rauschen initialisieren (auch vor add_child nutzbar, um Höhen für die Planung abzufragen).
+func prepare() -> void:
+	if _prepared:
+		return
+	_prepared = true
 	rng.seed = island_seed
 	noise.seed = island_seed
 	noise.frequency = 0.012
@@ -30,14 +41,20 @@ func _ready() -> void:
 	detail.frequency = 0.05
 	hills.seed = island_seed + 311
 	hills.frequency = 0.022
+
+
+func _ready() -> void:
+	collision_layer = 1
+	collision_mask = 0
+	prepare()
 	_build_terrain()
 	_decorate()
 
 
 ## Höhe der Insel an lokaler Position (x,z).
 func height_local(x: float, z: float) -> float:
-	var warp := noise.get_noise_2d(x, z) * 0.32
-	var d := Vector2(x, z).length() / radius + warp
+	var w := noise.get_noise_2d(x, z) * warp
+	var d := Vector2(x, z).length() / radius + w
 	var h: float
 	if d < 1.0:
 		var t := 1.0 - d
@@ -50,7 +67,21 @@ func height_local(x: float, z: float) -> float:
 		h += detail.get_noise_2d(x, z) * 1.4 * smoothstep(0.0, 0.5, t)
 	else:
 		h = 0.7 - (d - 1.0) * radius * 0.38
+	for fz in flat_zones:
+		var dz := Vector2(x, z).distance_to(fz[0])
+		if dz < fz[1]:
+			h = lerpf(h, fz[2], smoothstep(float(fz[1]), float(fz[1]) * 0.6, dz))
 	return maxf(h, SEABED)
+
+
+func is_clear(x: float, z: float) -> bool:
+	for c in clear_zones:
+		if Vector2(x, z).distance_to(c[0]) < c[1]:
+			return false
+	for c in flat_zones:
+		if Vector2(x, z).distance_to(c[0]) < c[1] * 0.85:
+			return false
+	return true
 
 
 func _color_for(h: float, slope: float, x: float, z: float) -> Color:
@@ -78,7 +109,7 @@ func normal_local(x: float, z: float) -> Vector3:
 
 
 func _build_terrain() -> void:
-	var half := radius * 2.0
+	var half := radius * (1.0 + warp) + (0.7 - SEABED) / 0.38 + 6.0
 	var steps := int(ceil(half * 2.0 / cell))
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -122,14 +153,14 @@ func _build_terrain() -> void:
 
 
 ## Zufälliger Punkt auf Land mit gewünschter Höhe; Vector3.INF wenn nichts gefunden.
-func random_land_point(min_h: float, max_h: float, tries: int = 30) -> Vector3:
+func random_land_point(min_h: float, max_h: float, tries: int = 30, avoid: bool = true) -> Vector3:
 	for i in tries:
 		var a := rng.randf() * TAU
 		var r := sqrt(rng.randf()) * radius * 0.95
 		var x := cos(a) * r
 		var z := sin(a) * r
 		var h := height_local(x, z)
-		if h >= min_h and h <= max_h:
+		if h >= min_h and h <= max_h and (not avoid or is_clear(x, z)):
 			return Vector3(x, h, z)
 	return Vector3.INF
 
@@ -138,7 +169,7 @@ func _decorate() -> void:
 	if style == "jungle":
 		_decorate_jungle()
 		return
-	var tree_count := int(radius * (0.9 if style == "forest" else 0.35))
+	var tree_count := int(radius * (0.9 if style == "forest" else 0.35) * density)
 	for i in tree_count:
 		var p := random_land_point(1.8, peak * 0.75)
 		if p == Vector3.INF:
@@ -147,15 +178,15 @@ func _decorate() -> void:
 			_dead_tree(p)
 		else:
 			_pine(p)
-	for i in int(radius * 0.25):
+	for i in int(radius * 0.25 * density):
 		var p := random_land_point(-6.0, peak)
 		if p != Vector3.INF:
 			_rock(p, rng.randf_range(0.6, 2.2))
-	for i in int(radius * 0.12):
+	for i in int(radius * 0.12 * density):
 		var p := random_land_point(1.0, 1.6)
 		if p != Vector3.INF:
 			_palm(p)
-	for i in int(radius * 0.3):
+	for i in int(radius * 0.3 * density):
 		var p := random_land_point(1.8, peak * 0.6)
 		if p != Vector3.INF:
 			_kit(["env_bush_01", "env_bush_02", "env_bush_03", "env_flowers_01", "env_flowers_02"], p, 0.8, 1.3, 0.05)
