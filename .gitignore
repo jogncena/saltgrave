@@ -7,3 +7,6 @@ game/assets/models/**/*.glb
 game/assets/models/**/*.glb.import
 art/blender/_lib/__pycache__/
 tools/__pycache__/
+game/assets/icons/*.svg
+game/assets/icons/*.png
+game/assets/icons/*.import

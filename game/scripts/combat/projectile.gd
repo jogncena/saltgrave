@@ -12,6 +12,9 @@ var style := "bullet"
 var aoe := 0.0
 var life := 3.0
 var shooter: Node = null
+## Gegner-Geschoss: trifft den Spieler (Block/Parade/Barriere/Ausweichen möglich)
+var hits_player := false
+var attack: Dictionary = {}
 
 var _trail: CPUParticles3D
 var _light: OmniLight3D
@@ -35,6 +38,24 @@ func _ready() -> void:
 			_orb(Palette.color("fire_glow"), 0.18)
 			_add_trail(Palette.color("fire_glow"), 0.12, 0.3, 40)
 			_add_light(Palette.color("fire_glow"), 2.0, 4.0)
+		"spear":
+			var sp := Mesher.part(self, Mesher.cyl(0.03, 0.03, 1.4, 6), "wood", Vector3.ZERO, Vector3(90, 0, 0))
+			Mesher.part(sp, Mesher.cyl(0.0, 0.07, 0.25, 6), "stone_dark", Vector3(0, -0.8, 0), Vector3(180, 0, 0))
+			_add_trail(Color(1, 1, 1, 0.5), 0.05, 0.2, 20)
+		"poison":
+			_orb(Palette.color("drowned_glow"), 0.3)
+			_orb(Palette.color("jungle"), 0.42, 0.6)
+			_add_trail(Palette.color("drowned_glow"), 0.25, 0.5, 60)
+			_add_light(Palette.color("drowned_glow"), 2.0, 5.0)
+		"cannonball":
+			var mi := MeshInstance3D.new()
+			var s := SphereMesh.new()
+			s.radius = 0.2
+			s.height = 0.4
+			mi.mesh = s
+			mi.material_override = Palette.material("metal_dark")
+			add_child(mi)
+			_add_trail(Color(0.9, 0.9, 0.9, 0.6), 0.35, 0.6, 40)
 		"fireball":
 			_orb(Palette.color("lantern_glow"), 0.35)
 			_orb(Palette.color("fire_glow"), 0.6, 0.55)
@@ -104,9 +125,32 @@ func _physics_process(delta: float) -> void:
 	velocity.y -= gravity * delta
 	var from := global_position
 	var to := from + velocity * delta
+	if hits_player:
+		var pl := get_tree().get_first_node_in_group("player") as Node3D
+		if pl and _seg_dist(from, to, pl.global_position + Vector3.UP * 1.0) < 0.75:
+			var atk := attack.duplicate()
+			atk["dmg"] = damage
+			atk["projectile"] = true
+			var res: String = pl.receive_attack(atk, self)
+			match res:
+				"parried":
+					# Parade schleudert das Geschoss zurück (wie ein Schild-Konter)
+					velocity = -velocity * 1.3
+					gravity *= 0.3
+					hits_player = false
+					shooter = pl
+					damage *= 2.0
+					global_position = from
+					return
+				"dodged", "perfect_dodge":
+					pass
+				_:
+					Vfx.impact(to, kind, false)
+					queue_free()
+					return
 	# Treffer: Gegner / Geisterschiffe per Abstand, Welt per Strahl
 	for e in get_tree().get_nodes_in_group("damageable"):
-		if e == shooter or not is_instance_valid(e):
+		if e == shooter or not is_instance_valid(e) or (hits_player and e is Enemy):
 			continue
 		var hit_r: float = e.hit_radius() if e.has_method("hit_radius") else 1.0
 		var c: Vector3 = e.hit_center() if e.has_method("hit_center") else (e as Node3D).global_position
@@ -119,7 +163,10 @@ func _physics_process(delta: float) -> void:
 		_explode(hit["position"], null)
 		return
 	if to.y < Ocean.height_at(to.x, to.z) and style != "bullet":
-		Vfx.burst(to, Palette.color("foam"), 14, 4.0, 0.12, 0.5, 9.0, 40.0)
+		var big := style == "cannonball"
+		if big and AssetLib.has_model("fx_splash_01"):
+			Vfx.mesh_fx("fx_splash_01", to, Basis.IDENTITY, Palette.color("foam"), 0.4, 1.3, 0.5)
+		Vfx.burst(to, Palette.color("foam"), 30 if big else 14, 7.0 if big else 4.0, 0.2 if big else 0.12, 0.8, 9.0, 40.0)
 		queue_free()
 		return
 	global_position = to

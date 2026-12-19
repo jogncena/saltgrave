@@ -8,6 +8,10 @@ var target: Node3D
 var yaw: float = 0.0
 var pitch: float = -0.25
 var environment: Environment
+var aiming := false
+var lock_target: Node3D = null
+## Schulterkamera: Figur steht links vom Bildzentrum, Fadenkreuz und Geschosse bleiben frei
+var shoulder := 0.6
 var day_night: DayNight
 
 var _arm: SpringArm3D
@@ -67,9 +71,20 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if target == null:
 		return
-	var focus := target.global_position + Vector3.UP * 1.5
-	global_position = global_position.lerp(focus, minf(1.0, 12.0 * delta))
-	_distance = lerpf(_distance, _want_distance, minf(1.0, 4.0 * delta))
+	var on_foot := target is Player and (target as Player).state in [Player.State.GROUND, Player.State.SWIM, Player.State.GRABBED]
+	# Lock-on: Kamera dreht sich zum Ziel, Spieler bleibt im Bild
+	if lock_target and is_instance_valid(lock_target) and on_foot:
+		var to := lock_target.global_position - target.global_position
+		var want := atan2(-to.x, -to.z)
+		yaw = lerp_angle(yaw, want, minf(1.0, 5.0 * delta))
+		pitch = lerpf(pitch, -0.28, minf(1.0, 3.0 * delta))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var side := (1.0 if aiming else shoulder) if on_foot else 0.0
+	var focus := target.global_position + Vector3.UP * (1.55 if on_foot else 1.5) + right * side
+	global_position = global_position.lerp(focus, minf(1.0, 14.0 * delta))
+	var want_d := 2.2 if aiming and on_foot else _want_distance
+	_distance = lerpf(_distance, want_d, minf(1.0, 8.0 * delta))
+	_cam.fov = lerpf(_cam.fov, 52.0 if aiming and on_foot else 70.0, minf(1.0, 8.0 * delta))
 	rotation = Vector3(pitch, yaw, 0.0)
 	_arm.spring_length = _distance
 	if _shake_t > 0.0:

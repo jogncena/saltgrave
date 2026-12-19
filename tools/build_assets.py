@@ -74,6 +74,13 @@ def main(argv: list[str]) -> int:
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(g, dst)
         print(f"[KOPIE]  {g.name}")
+    icons = ROOT / "art" / "icons"
+    if icons.exists():
+        dst_dir = ROOT / "game" / "assets" / "icons"
+        dst_dir.mkdir(parents=True, exist_ok=True)
+        for f in sorted(list(icons.glob("*.svg")) + list(icons.glob("*.png"))):
+            shutil.copy2(f, dst_dir / f.name)
+            print(f"[ICON]   {f.name}")
     print(f"\nFertig. {failed} Fehler.")
     return 1 if failed else 0
 

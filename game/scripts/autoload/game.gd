@@ -10,6 +10,7 @@ signal message(text: String)
 signal class_changed(player_class: String)
 signal xp_changed(xp: int, needed: int, level: int)
 signal rest_requested(campfire: Node3D)
+signal equipment_changed
 
 const CLASSES := {
 	"pirate": {"name": "Pirat", "desc": "Säbel & Pistolen. Meister der Kanonen."},
@@ -87,6 +88,45 @@ func add_item(item_id: String) -> void:
 	item_added.emit(item)
 	if item_id == "fruit_ember":
 		notify("Eine Abyssfrucht! [F] essen: Feuerkräfte – aber das Meer wird dich hassen (nicht mehr schwimmen).")
+
+
+const STARTER := {
+	"pirate": ["wpn_cutlass_rusty", "wpn_pistol_flintlock"],
+	"ninja": ["wpn_katana_splinter", "wpn_bow_short"],
+	"mage": ["wpn_staff_ash", "wpn_wand_driftwood"],
+}
+const EQUIP_SLOTS := ["head", "torso", "back", "hands", "legs", "feet", "melee", "ranged", "trinket"]
+const SLOT_NAMES := {"head": "Kopf", "torso": "Oberkörper", "back": "Rücken", "hands": "Hände", "legs": "Beine",
+		"feet": "Füße", "melee": "Nahkampf", "ranged": "Fernkampf", "trinket": "Schmuck", "fruit": "Abyssfrucht",
+		"consumable": "Verbrauch", "material": "Material"}
+
+
+## Klassen-Startwaffen in den Seesack legen und anlegen (neues Spiel / Klassenwechsel).
+func ensure_starter_gear() -> void:
+	for id in STARTER.get(player_class, []):
+		if not has_item(id):
+			add_item(id)
+		var it: Dictionary = item_db.get(id, {})
+		if not it.is_empty() and not equipped.has(it["slot"]):
+			equipped[it["slot"]] = it
+	equipment_changed.emit()
+
+
+func can_equip(item: Dictionary) -> bool:
+	return item.get("slot", "") in EQUIP_SLOTS and (item["class"] == "any" or item["class"] == player_class)
+
+
+func equip(item: Dictionary) -> bool:
+	if not can_equip(item):
+		return false
+	equipped[item["slot"]] = item
+	equipment_changed.emit()
+	return true
+
+
+func unequip(slot: String) -> void:
+	equipped.erase(slot)
+	equipment_changed.emit()
 
 
 func has_item(item_id: String) -> bool:
@@ -306,8 +346,10 @@ func _setup_input() -> void:
 		"class_2": [KEY_2],
 		"class_3": [KEY_3],
 		"new_game": [KEY_N],
-		"ability_1": [KEY_Q],
-		"ability_2": [KEY_X],
+		"ability_1": [KEY_1],
+		"ability_2": [KEY_2],
+		"block": [KEY_Q],
+		"lock_on": [KEY_T],
 		"eat_fruit": [KEY_F],
 	}
 	for action: String in keys:

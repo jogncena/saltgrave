@@ -199,6 +199,17 @@ static func hitstop(seconds: float = 0.05) -> void:
 	tree.create_timer(seconds, true, false, true).timeout.connect(func() -> void: Engine.time_scale = prev)
 
 
+## Zeitlupe (Parade, perfektes Ausweichen). real_time in echten Sekunden.
+static var _slow_until := 0
+static func slowmo(scale: float, real_time: float) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_slow_until = Time.get_ticks_msec() + int(real_time * 1000.0)
+	Engine.time_scale = scale
+	tree.create_timer(real_time, true, false, true).timeout.connect(func() -> void:
+		if Time.get_ticks_msec() >= _slow_until - 5:
+			Engine.time_scale = 1.0)
+
+
 static func shake(strength: float = 0.25, time: float = 0.2) -> void:
 	var cam := (Engine.get_main_loop() as SceneTree).get_first_node_in_group("camera_rig")
 	if cam and cam.has_method("shake"):

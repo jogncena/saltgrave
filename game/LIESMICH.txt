@@ -1,4 +1,4 @@
-SALTGRAVE - M1 (in Arbeit) "Klinge & Pulver"
+SALTGRAVE - M1 "Klinge & Pulver" + Schiffskampf-Test
 ========================================
 
 Starten:  Saltgrave.exe doppelklicken.
@@ -10,10 +10,19 @@ Steuerung
 1 / 2 / 3      Klasse waehlen (Pirat / Ninja / Magier) - im Titelbildschirm
 Klick/Leertaste  Spiel starten
 Linke Maus     Nahkampf-Kombo (3 Schlaege, der dritte ist schwer)
-Rechte Maus    Pistole (Pirat) / Bogen halten+loslassen (Ninja) / Zauberstab (Magier)
-C              Ausweichrolle an Land (im Wasser: tauchen)
-Q / X          Abyssfrucht-Kraefte (Funke / Feuerball)
+Rechte Maus    halten = Zielen (Schulterkamera), dann Linke Maus = Pistole / Bogen / Zauber
+Q (halten)     Blocken - im richtigen Moment PARADE (Gegner taumelt, Konter x2,5)
+               Magier: Barriere - im richtigen Moment Reflexion
+C              Rolle - im letzten Moment PERFEKTES AUSWEICHEN (Zeitlupe)
+T / Mausrad    Ziel erfassen (Lock-on)
+1 / 2          Abyssfrucht-Kraefte (Funke / Feuerball)
 F              Abyssfrucht essen
+Tab / I        Ausruestung & Seesack (Klick = anlegen)
+Schiff         E an der Schaluppe = ans Steuer, W/S Segel, A/D Ruder,
+               Linke Maus = Breitseite zur Kameraseite, R halten = reparieren
+Gegner         ORANGE leuchtend = blockbar/parierbar, ROT = ausweichen!
+               Trolle packen zu: schnell LEERTASTE druecken zum Befreien.
+               Boss "Mutter Morast" im Mangrovenschlund.
 WASD           laufen / rudern
 Maus           Kamera, Mausrad = Zoom
 Shift          sprinten / schneller schwimmen

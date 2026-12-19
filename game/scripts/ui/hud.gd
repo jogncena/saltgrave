@@ -47,6 +47,7 @@ func _ready() -> void:
 	bars.position = Vector2(24, 60)
 	bars.custom_minimum_size = Vector2(260, 0)
 	root.add_child(bars)
+	_bars_box = bars
 	_health = _bar(bars, Palette.color("pirate_red"))
 	_breath_box = VBoxContainer.new()
 	bars.add_child(_breath_box)
@@ -111,7 +112,7 @@ func _ready() -> void:
 	_help.offset_right = 560
 	_help.offset_top = -170
 	_help.offset_bottom = 170
-	_label(_help, "STEUERUNG\n\nLinke Maus  Nahkampf-Kombo (3 Schläge)\nRechte Maus  Pistole / Bogen (halten) / Zauberstab\nC  Ausweichrolle (an Land) / tauchen (im Wasser)\nQ / X  Fruchtkräfte · F  Abyssfrucht essen\nE am Lagerfeuer  rasten, speichern, aufsteigen\nWASD  laufen / rudern\nMaus  Kamera, Mausrad Zoom\nShift  sprinten / schneller schwimmen\nLeertaste  springen / auftauchen / klettern\nC oder Strg  tauchen\nE  benutzen (Boot, Truhe)\nR  Boot aufrichten\nTab / I  Seesack\nEsc  Pause\n\nFinde die Truhen (eine liegt beim Wrack östlich vom Steg).\nNachts: am Lagerfeuer rasten - sonst kommen Geisterschiffe!", 18, Palette.color("paper"))
+	_label(_help, "STEUERUNG\n\nLinke Maus  Nahkampf-Kombo (3 Schläge)\nRechte Maus halten  Zielen · dann Linke Maus: Pistole / Bogen / Zauber\nQ halten  Blocken – im richtigen Moment: PARADE (Magier: Barriere)\nC  Rolle – im letzten Moment: perfektes Ausweichen\nT / Mausrad-Klick  Ziel erfassen\n1 / 2  Fruchtkräfte · F  Abyssfrucht essen\nE am Lagerfeuer  rasten, speichern, aufsteigen\nWASD  laufen / rudern\nMaus  Kamera, Mausrad Zoom\nShift  sprinten / schneller schwimmen\nLeertaste  springen / auftauchen / klettern\nC oder Strg  tauchen\nE  benutzen (Boot, Truhe)\nR  Boot aufrichten\nTab / I  Ausrüstung & Seesack\nEsc  Pause\n\nFinde die Truhen (eine liegt beim Wrack östlich vom Steg).\nNachts: am Lagerfeuer rasten - sonst kommen Geisterschiffe!", 18, Palette.color("paper"))
 	_help.visible = false
 
 	_build_combat_ui(root)
@@ -131,6 +132,14 @@ func _ready() -> void:
 
 
 var _cross: Label
+var _stamina: ProgressBar
+var _mana: ProgressBar
+var _mana_box: Control
+var _boss_box: VBoxContainer
+var _boss_bar: ProgressBar
+var _boss_name: Label
+var inventory_ui: InventoryUI
+var _bars_box: VBoxContainer
 var _abilities: Label
 var _hurt: ColorRect
 
@@ -147,6 +156,26 @@ func _build_combat_ui(root: Control) -> void:
 	_abilities.offset_right = 600
 	_abilities.offset_top = -64
 	_abilities.offset_bottom = -30
+	var bars := _bars_box
+	_stamina = _bar(bars, Palette.color("leaf"))
+	_stamina.custom_minimum_size = Vector2(220, 9)
+	_mana_box = VBoxContainer.new()
+	bars.add_child(_mana_box)
+	_mana = _bar(_mana_box, Palette.color("magic_glow"))
+	_mana.custom_minimum_size = Vector2(220, 9)
+	_boss_box = VBoxContainer.new()
+	_boss_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_boss_box.offset_left = -420
+	_boss_box.offset_right = 420
+	_boss_box.offset_top = 70
+	_boss_box.visible = false
+	root.add_child(_boss_box)
+	_boss_name = _label(_boss_box, "", 26, Palette.color("gold"))
+	_boss_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_boss_bar = _bar(_boss_box, Palette.color("pirate_red"))
+	_boss_bar.custom_minimum_size = Vector2(840, 18)
+	inventory_ui = InventoryUI.new()
+	root.add_child(inventory_ui)
 	_hurt = ColorRect.new()
 	_hurt.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_hurt.color = Color(0.7, 0.05, 0.05, 0.0)
@@ -166,18 +195,40 @@ func _update_abilities() -> void:
 	if p == null or p.combat == null:
 		return
 	var cd: Dictionary = p.combat.cooldowns
-	var ranged: String = {"pirate": "Pistole", "ninja": "Bogen (halten)", "mage": "Zauberstab"}.get(Game.player_class, "")
-	var parts := ["LMB Nahkampf-Kombo", "RMB %s%s" % [ranged, _cd(cd["ranged"])], "C Ausweichen"]
+	if p.state == Player.State.HELM and p.ship:
+		var s := p.ship
+		_abilities.text = "SEGEL %s   ·   RUMPF %d %%   ·   WASSER %d %%   ·   Backbord %s   ·   Steuerbord %s\nW/S Segel · A/D Ruder · Linke Maus Breitseite (Kameraseite) · R halten reparieren · E Steuer verlassen" % [
+				["▯▯▯", "▮▯▯", "▮▮▯", "▮▮▮"][s.sail], int(s.hull_hp), int(s.flooding * 100.0),
+				"bereit" if s.reload[-1] <= 0.0 else "%.1f s" % s.reload[-1], "bereit" if s.reload[1] <= 0.0 else "%.1f s" % s.reload[1]]
+		return
+	var ranged: String = {"pirate": "Pistole", "ninja": "Bogen", "mage": "Zauberbolzen"}.get(Game.player_class, "")
+	var guard := "Q Barriere" if Game.player_class == "mage" else "Q Block/Parade"
+	var parts := ["LMB Kombo", "RMB Zielen + LMB %s%s" % [ranged, _cd(cd["ranged"])], guard, "C Rolle", "T Ziel erfassen"]
 	if Game.fruit == "ember":
-		parts.append("Q Funke%s" % _cd(cd["q"]))
+		parts.append("1 Funke%s" % _cd(cd["q"]))
 		if Game.fruit_skills.has("fireball"):
-			parts.append("X Feuerball%s" % _cd(cd["x"]))
+			parts.append("2 Feuerball%s" % _cd(cd["x"]))
 		else:
 			var prog := int(Game.fruit_progress.get("spark_hits", 0))
-			parts.append("X Feuerball [%s]" % ("am Lagerfeuer lernen" if Game.fruit_pending.has("fireball") else "%d/30 Funke-Treffer" % prog))
+			parts.append("2 Feuerball [%s]" % ("am Lagerfeuer lernen" if Game.fruit_pending.has("fireball") else "%d/30 Funke-Treffer" % prog))
 	elif Game.has_item("fruit_ember"):
 		parts.append("F Glutfrucht essen")
-	_abilities.text = "   ·   ".join(parts)
+	_abilities.text = "  ·  ".join(parts)
+	_stamina.value = p.stamina
+	_mana.value = p.mana
+	_mana_box.visible = Game.player_class == "mage" or Game.fruit != ""
+	_update_boss(p)
+
+
+func _update_boss(p: Player) -> void:
+	var boss := get_tree().get_first_node_in_group("boss") as Enemy
+	var show := boss != null and boss.state != Enemy.S.DEAD and boss.state != Enemy.S.IDLE \
+			and boss.global_position.distance_to(p.global_position) < 45.0
+	_boss_box.visible = show
+	if show:
+		_boss_bar.max_value = boss.max_hp
+		_boss_bar.value = boss.hp
+		_boss_name.text = boss.display_name + ("  –  WÜTEND" if boss.hp < boss.max_hp * 0.5 else "")
 
 
 func _cd(t: float) -> String:
@@ -270,12 +321,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif (event is InputEventMouseButton and event.pressed) or event.is_action_pressed("jump"):
 			start_game()
 		return
+	if inventory_ui and inventory_ui.visible:
+		if event.is_action_pressed("inventory") or event.is_action_pressed("pause"):
+			inventory_ui.toggle()
+		return
 	if event.is_action_pressed("pause"):
 		_set_paused(not get_tree().paused)
 	elif get_tree().paused:
 		return
 	elif event.is_action_pressed("inventory"):
-		_inventory.visible = not _inventory.visible
+		inventory_ui.toggle()
 	elif event.is_action_pressed("help"):
 		_help.visible = not _help.visible
 	elif event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:

@@ -23,7 +23,8 @@ Jeder Push baut automatisch eine neue Windows-Version (die Versionsnummer steht 
 | ![](docs/screenshots/campfire_night.jpg) | ![](docs/screenshots/ghost_ship.jpg) |
 | Lagerfeuer: rasten, speichern, aufsteigen | Wer nachts nicht rastet, trifft Geisterschiffe |
 
-**Kampf:** Linke Maus Kombo · Rechte Maus Pistole/Bogen/Zauberstab · C Ausweichen · Q/X Fruchtkräfte · F Frucht essen
+**Kampf:** Linke Maus Kombo · Rechte Maus halten = Zielen (+ Linke Maus schießen) · **Q halten = Block, im richtigen Moment = Parade** (Magier: Barriere) · C Rolle (im letzten Moment = perfektes Ausweichen) · T Ziel erfassen · 1/2 Fruchtkräfte · F Frucht essen · Tab Ausrüstung
+**Schiff:** E an der Schaluppe = ans Steuer · W/S Segel · A/D Ruder · Linke Maus Breitseite zur Kameraseite · R halten reparieren
 **Steuerung:** WASD laufen/rudern · Maus Kamera · Shift sprinten · Leertaste springen/klettern/auftauchen · C tauchen · E benutzen (Boot, Truhe, **Lagerfeuer**) · R Boot aufrichten · Tab Seesack · F1 Hilfe · N (Titel) neues Spiel
 
 ## 📚 Planung

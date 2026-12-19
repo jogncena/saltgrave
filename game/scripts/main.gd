@@ -15,6 +15,10 @@ var islands: Array[Island] = []
 var campfires: Array[Campfire] = []
 var ghosts: Array[Sloop] = []
 var wreck_pos := Vector3.ZERO
+var player_sloop: Sloop
+var enemy_ship: Sloop
+var boss: BossToad
+var _enemy_ship_home := Vector3.ZERO
 
 var _current_island: Island = null
 var _ghost_warned := false
@@ -57,10 +61,14 @@ func _ready() -> void:
 	boat.rotation_degrees.y = -90.0
 	add_child(boat)
 
+	# Testphase: Schaluppe freigeschaltet (ans Steuer mit E)
 	var sloop := Sloop.new()
 	sloop.position = Vector3(shore_x + 40.0, 0.0, -38.0)
 	sloop.rotation_degrees.y = -150.0
 	add_child(sloop)
+	player_sloop = sloop
+	_enemy_ship_home = Vector3(shore_x + 230.0, 0.0, 140.0)
+	_spawn_enemy_ship()
 
 	for i in 4:
 		var b := Props.barrel()
@@ -114,13 +122,25 @@ func _ready() -> void:
 	Game.rest_requested.connect(_on_rest)
 	player.hurt_feedback = hud.hurt_flash
 	# Ertrunkene: Lager auf Ruinen-, Dschungel- und Felsinsel
-	_drowned_camp(ruins, 5, 4.0, 10.0)
-	_drowned_camp(jungle, 4, 1.8, 8.0)
-	_drowned_camp(rocky, 2, 2.0, 12.0)
+	# Gegner mit Angriffsmustern: Ertrunkene, Goblins, Trolle – und der Boss im Mangrovenschlund
+	_camp(ruins, "drowned", 3, 4.0, 10.0)
+	_camp(ruins, "troll", 1, 3.0, 9.0)
+	_camp(jungle, "drowned", 3, 1.2, 3.0)
+	_camp(jungle, "goblin", 3, 2.0, 8.0)
+	_camp(rocky, "goblin", 3, 2.0, 12.0)
+	_camp(rocky, "troll", 1, 2.0, 10.0)
+	_camp(start_island, "goblin", 2, 4.0, 10.0, Vector2(-35, -25))
+	boss = BossToad.new()
+	boss.position = jungle.position + Vector3(0, jungle.height_local(0, 0) + 1.0, 0)
+	add_child(boss)
+	hud.start_requested.connect(func() -> void: Game.ensure_starter_gear())
+	Game.equipment_changed.connect(func() -> void: player.combat.rebuild_weapons())
 	day_night.night_started.connect(_on_night)
 	day_night.day_started.connect(_on_day)
 	day_night.hour_changed.connect(_on_hour)
 
+	if "--smoke" in OS.get_cmdline_user_args():
+		Game.new_game() # Tests immer mit frischer Welt
 	_load_world()
 
 	var args := OS.get_cmdline_user_args()
@@ -129,6 +149,10 @@ func _ready() -> void:
 			_run_smoke()
 		elif a.begins_with("--shots="):
 			_run_shots(a.get_slice("=", 1))
+		elif a.begins_with("--weaponshot="):
+			_run_weapon_shot(a.get_slice("=", 1))
+		elif a.begins_with("--invshot="):
+			_run_inv_shot(a.get_slice("=", 1))
 		elif a.begins_with("--combatshots="):
 			_run_combat_shots(a.get_slice("=", 1))
 		elif a.begins_with("--preview="):
@@ -197,14 +221,40 @@ func _chest_on(isl: Island, min_h: float, max_h: float, variant: String = "norma
 			c.gold_max = 400
 
 
-func _drowned_camp(isl: Island, count: int, min_h: float, max_h: float) -> void:
+## Gegnerlager. near = bevorzugter Bereich (lokal) auf der Insel.
+func _camp(isl: Island, kind: String, count: int, min_h: float, max_h: float, near := Vector2.INF) -> void:
 	for i in count:
-		var p := isl.random_land_point(min_h, max_h, 60)
+		var p := Vector3.INF
+		for t in 40:
+			var q := isl.random_land_point(min_h, max_h, 20)
+			if q == Vector3.INF:
+				continue
+			if near == Vector2.INF or Vector2(q.x, q.z).distance_to(near) < 18.0:
+				p = q
+				break
 		if p == Vector3.INF:
 			continue
-		var d := Drowned.new()
-		d.position = isl.position + p + Vector3.UP * 0.5
-		add_child(d)
+		var e: Enemy
+		match kind:
+			"goblin":
+				e = Goblin.new()
+			"troll":
+				e = Troll.new()
+			_:
+				e = Drowned.new()
+		e.position = isl.position + p + Vector3.UP * 0.6
+		add_child(e)
+
+
+func _spawn_enemy_ship() -> void:
+	enemy_ship = Sloop.new()
+	enemy_ship.faction = "pirate"
+	enemy_ship.ship_name = "Blutige Möwe"
+	enemy_ship.ai_enemy = true
+	enemy_ship.position = _enemy_ship_home
+	add_child(enemy_ship)
+	enemy_ship.sunk.connect(func(_s: Sloop) -> void:
+		get_tree().create_timer(120.0).timeout.connect(_spawn_enemy_ship))
 
 
 func _campfire_on(isl: Island, local_xz: Vector2, search: bool = false) -> void:
@@ -380,7 +430,100 @@ func _load_world() -> void:
 
 # ------------------------------------------------------------ Tests
 
+var _failed := false
+
+
+## Kampf 2.0 + Schiffskampf: Parade, Block, Packgriff, Ausrüstung, Breitseite, Versenken, Boss.
+func _smoke_combat2() -> void:
+	Game.fruit = ""
+	Game.ensure_starter_gear()
+	if not Game.equipped.has("melee") or not Game.equipped.has("ranged"):
+		_fail("Startwaffen nicht angelegt")
+		return
+	player.global_position = campfires[0].global_position + Vector3(4, 0.5, 2)
+	player.state = Player.State.GROUND
+	player.health = Game.max_health()
+	await get_tree().physics_frame
+	var gob := Goblin.new()
+	gob.position = player.global_position - player.facing_dir() * -2.0 + Vector3.UP * 0.3
+	add_child(gob)
+	await get_tree().physics_frame
+	player.face_towards(gob.global_position - player.global_position)
+	while player.combat.busy():
+		await get_tree().process_frame
+	Input.action_press("block")
+	await get_tree().process_frame
+	player.combat._block_age = 0.0
+	var r1: String = player.receive_attack({"dmg": 10.0, "parryable": true}, gob)
+	for f in 30:
+		await get_tree().process_frame
+	player.combat._block_age = 1.0
+	player.face_towards(gob.global_position - player.global_position)
+	var r2: String = player.receive_attack({"dmg": 10.0, "parryable": true}, gob)
+	Input.action_release("block")
+	if r1 != "parried" or r2 != "blocked":
+		_fail("Parade/Block: %s / %s" % [r1, r2])
+		return
+	var troll := Troll.new()
+	troll.position = player.global_position + player.facing_dir() * 3.0
+	add_child(troll)
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	var r3: String = player.receive_attack({"type": "grab", "unblockable": true, "dmg": 6.0}, troll)
+	if r3 != "grabbed":
+		_fail("Packgriff greift nicht: %s" % r3)
+		return
+	troll._atk = troll._find_attack("grab")
+	troll._start_grab(troll._atk)
+	if player.state != Player.State.GRABBED:
+		_fail("Spieler nicht gepackt")
+		return
+	for f in 160:
+		await get_tree().physics_frame
+	if player.state == Player.State.GRABBED:
+		_fail("Spieler wird nicht wieder losgelassen")
+		return
+	gob.queue_free()
+	troll.queue_free()
+	# Schiffskampf
+	player.health = Game.max_health()
+	player.take_helm(player_sloop)
+	if player.state != Player.State.HELM:
+		_fail("Ans Steuer gehen klappt nicht")
+		return
+	enemy_ship.global_position = player_sloop.global_transform * Vector3(26, 0, 0)
+	enemy_ship.global_position.y = 0.0
+	enemy_ship.linear_velocity = Vector3.ZERO
+	enemy_ship.ai_enemy = false
+	for f in 10:
+		await get_tree().physics_frame
+	var gold0 := Game.gold
+	var flood0 := enemy_ship.flooding
+	player_sloop.fire_broadside(1, 0.04)
+	for f in 150:
+		await get_tree().physics_frame
+	if enemy_ship.flooding <= flood0:
+		_fail("Breitseite trifft das feindliche Schiff nicht (flooding %.2f)" % enemy_ship.flooding)
+		return
+	var es := enemy_ship
+	es.ai_enemy = true
+	es._hull_damage(500.0, es.hit_center())
+	for f in 900:
+		await get_tree().physics_frame
+		if not is_instance_valid(es):
+			break
+	if is_instance_valid(es) or Game.gold <= gold0:
+		_fail("Feindliches Schiff sinkt nicht / keine Beute")
+		return
+	player.leave_helm()
+	if get_tree().get_first_node_in_group("boss") == null:
+		_fail("Boss fehlt")
+		return
+	print("SMOKE combat2 ok: parry=%s block=%s grab=ok ship_sunk=ok boss=ok" % [r1, r2])
+
+
 func _fail(msg: String) -> void:
+	_failed = true
 	push_error("SMOKE: " + msg)
 	print("SMOKE FAIL ", msg)
 	get_tree().quit(1)
@@ -479,6 +622,9 @@ func _run_smoke() -> void:
 		_fail("Feuerball wird nach 30 Treffern nicht erspürt")
 		return
 	print("SMOKE combat ok: xp=%d level=%d ghost_hp=%.0f fruit=%s" % [Game.xp, Game.level, g.ghost_hp, Game.fruit])
+	await _smoke_combat2()
+	if _failed:
+		return
 	Game.new_game()
 	print("SMOKE OK")
 	get_tree().quit(0)
@@ -651,69 +797,133 @@ func _run_combat_shots(dir: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	Game.new_game()
 	hud.start_game()
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Game.ensure_starter_gear()
 	day_night.paused = true
-	day_night.set_hour(16.5)
-	var spot := campfires[0].global_position + Vector3(4, 0.4, 3)
+	day_night.set_hour(15.0)
+	var spot := campfires[0].global_position + Vector3(5, 0.4, 4)
 	player.global_position = spot
 	player.state = Player.State.GROUND
-	rig.yaw = PI * 0.15 + 0.9
-	rig.pitch = -0.2
-	rig.set_follow_distance(4.0)
+	rig.yaw = 0.9
+	rig.pitch = -0.18
 	rig.global_position = spot + Vector3.UP * 1.5
+	await _wait(40)
+	var fwd := Vector3(-sin(rig.yaw), 0, -cos(rig.yaw))
+	player.face_towards(fwd)
+	# 1) Schulterkamera + Goblin + Troll im Blick
+	var gob := Goblin.new()
+	gob.position = spot + fwd * 6.0 + Vector3(-1.5, 0.5, 0)
+	gob.aggro_range = 0.0
+	add_child(gob)
+	var tr := Troll.new()
+	tr.position = spot + fwd * 9.0 + Vector3(2.5, 0.5, 0)
+	tr.aggro_range = 0.0
+	add_child(tr)
+	await _wait(40)
+	await _shot(dir, "d1_shoulder_cam")
+	# 2) Troll holt aus (rote Ankündigung)
+	tr.target = player
+	tr._begin_attack(tr._find_attack("smash"))
+	tr._phase_t = 0.5
+	await _wait(12)
+	await _shot(dir, "d2_troll_telegraph")
+	tr.queue_free()
+	gob.queue_free()
+	# 3) Zielen mit Pistole (Fernwaffe in der Hand)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	rig.aiming = true
+	player.combat.aiming = true
 	await _wait(30)
-	player.face_towards(Vector3(-sin(rig.yaw - 0.9), 0, -cos(rig.yaw - 0.9)))
-	for i in 3:
-		var d := Drowned.new()
-		d.position = spot + player.facing_dir() * (2.0 + i * 1.3) + Vector3(i - 1, 0.3, 0)
-		d.aggro_range = 0.0
-		add_child(d)
-	await _wait(20)
-	# Zeitlupe, damit Software-Rendering die schnellen Phasen trifft
-	Engine.time_scale = 0.15
-	player.combat.attack()
-	await _gwait(0.16)
-	await _shot(dir, "c1_swing")
-	await _gwait(0.3)
-	player.combat.attack()
-	await _gwait(0.06)
-	player.combat.attack()
-	await _gwait(0.75)
-	await _shot(dir, "c2_heavy")
-	await _gwait(0.4)
-	player.combat._fire_ranged(1.0)
-	await _gwait(0.03)
-	await _shot(dir, "c3_pistol")
+	await _shot(dir, "d3_aim")
+	rig.aiming = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 4) Parade
+	Engine.time_scale = 0.2
+	player.combat._parry_fx(Palette.color("gold"))
+	await _gwait(0.05)
+	await _shot(dir, "d4_parry")
+	Engine.time_scale = 1.0
+	# 5) Magier-Barriere
 	Game.set_player_class("mage")
-	await _gwait(0.2)
-	player.combat.cooldowns["ranged"] = 0.0
-	player.combat._fire_ranged(1.0)
-	await _gwait(0.12)
-	await _shot(dir, "c4_magic")
+	player.mana = 100.0
+	await _wait(10)
+	player.combat.raise_barrier()
+	await _wait(20)
+	await _shot(dir, "d5_mage_barrier")
+	player.combat.lower_barrier()
+	# 6) Boss
+	player.global_position = boss.global_position + Vector3(0, 2, 16)
+	rig.yaw = 0.0
+	rig.pitch = -0.15
+	rig.global_position = player.global_position + Vector3.UP * 1.5
+	boss.state = Enemy.S.COMBAT
+	await _wait(40)
+	await _shot(dir, "d6_boss")
+	boss.set_physics_process(false)
+	# 7) Schiffskampf
+	day_night.set_hour(17.5)
+	player.take_helm(player_sloop)
+	enemy_ship.global_position = player_sloop.global_transform * Vector3(30, 0, -6)
+	enemy_ship.ai_enemy = false
+	rig.yaw = player_sloop.global_rotation.y - PI * 0.5
+	rig.pitch = -0.15
+	await _wait(40)
+	player_sloop.fire_broadside(1, 0.06)
+	await _wait(14)
+	await _shot(dir, "d7_broadside")
+	await _wait(50)
+	await _shot(dir, "d8_hit")
+	player.leave_helm()
+	# 9) Ausrüstungsmenü
+	Game.add_item("clo_back_lantern_coat")
 	Game.add_item("fruit_ember")
-	player.combat.eat_fruit()
-	await _gwait(0.15)
-	await _shot(dir, "c5_eat_fruit")
-	Game.fruit_skills.append("fireball")
-	day_night.set_hour(22.5)
-	await _gwait(1.0)
-	player.combat.cooldowns["x"] = 0.0
-	player.combat.use_ability("fireball")
-	await _gwait(0.12)
-	await _shot(dir, "c6_fireball_flight_night")
-	await _gwait(0.25)
-	await _shot(dir, "c7_fireball_impact_night")
-	Engine.time_scale = 1.0
-	var g := Sloop.new()
-	g.faction = "ghost"
-	g.position = spot + player.facing_dir() * 24.0
-	g.position.y = 0.0
-	add_child(g)
-	await _wait(30)
-	Engine.time_scale = 0.15
-	g.take_damage(20, "physical", g.hit_center() - player.facing_dir() * 4.0)
-	g.take_damage(45, "magic", g.hit_center() - player.facing_dir() * 4.0 + Vector3(2, 1, 0))
-	await _gwait(0.06)
-	await _shot(dir, "c8_ghost_hit")
-	Engine.time_scale = 1.0
+	hud.inventory_ui.toggle()
+	await _wait(10)
+	await _shot(dir, "d9_inventory")
+	hud.inventory_ui.toggle()
+	get_tree().quit(0)
+
+
+func _run_inv_shot(path: String) -> void:
+	Game.new_game()
+	hud.start_game()
+	Game.ensure_starter_gear()
+	for id in ["clo_back_lantern_coat", "fruit_ember", "clo_head_tricorn_dented", "trk_compass_cursed", "wpn_katana_splinter"]:
+		Game.add_item(id)
+	await _wait(20)
+	hud.inventory_ui.toggle()
+	await _wait(15)
+	var tree_dbg := hud.inventory_ui
+	print("INV size=", tree_dbg.size, " pos=", tree_dbg.global_position, " children=", tree_dbg.get_child_count())
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(path)
+	get_tree().quit(0)
+
+
+func _run_weapon_shot(dir: String) -> void:
+	DirAccess.make_dir_recursive_absolute(dir)
+	Game.new_game()
+	hud.start_game()
+	Game.ensure_starter_gear()
+	day_night.paused = true
+	day_night.set_hour(11.0)
+	for cls in ["pirate", "ninja", "mage"]:
+		Game.player_class = cls
+		Game.equipped.clear()
+		Game.ensure_starter_gear()
+		Game.set_player_class(cls)
+		await _wait(10)
+		player.global_position = campfires[0].global_position + Vector3(5, 0.4, 4)
+		player.face_towards(Vector3(1, 0, 0))
+		rig.yaw = PI * 0.5 - 0.6
+		rig.pitch = -0.1
+		rig.set_follow_distance(3.2)
+		player.combat._drawn_t = 30.0
+		await _wait(30)
+		await _shot(dir, "w_%s_idle" % cls)
+		Engine.time_scale = 0.15
+		player.combat.attack()
+		await _gwait(0.22)
+		await _shot(dir, "w_%s_strike" % cls)
+		Engine.time_scale = 1.0
+		await _wait(30)
 	get_tree().quit(0)
