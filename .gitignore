@@ -1,0 +1,8 @@
+build/
+*.zip
+.DS_Store
+Thumbs.db
+# Build-Ergebnisse aus art/blender (Quelle sind die Skripte)
+game/assets/models/**/*.glb
+game/assets/models/**/*.glb.import
+art/blender/_lib/__pycache__/

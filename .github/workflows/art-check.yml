@@ -1,0 +1,65 @@
+# Prüft jeden Pull Request (v. a. Grafik-PRs von ChatGPT/Codex):
+# Blender baut alle Skripte aus art/blender → Asset-Check gegen die Art Bible → Spiel-Rauchtest.
+# Die gebauten .glb gibt es als Artefakt zum Ansehen.
+name: Art-PR prüfen
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: art-check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Blender installieren
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq blender python3-numpy > /dev/null
+          blender --version | head -1
+
+      - name: 3D-Assets bauen
+        run: python3 tools/build_assets.py
+
+      - name: Asset-Check (Art Bible)
+        run: python3 tools/validate_assets.py game/assets/models
+
+      - name: Gebaute Modelle hochladen
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: modelle-pr-${{ github.event.pull_request.number || github.run_number }}
+          path: game/assets/models/**/*.glb
+          if-no-files-found: ignore
+
+      - name: Godot-Cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-editor-v1
+
+      - name: Godot installieren
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q Godot_v*.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot && rm -f *.zip
+
+      - name: Rauchtest mit den neuen Modellen
+        run: |
+          ~/godot/godot --headless --path game --import > /dev/null 2>&1 || true
+          timeout 300 ~/godot/godot --headless --path game -- --smoke 2>&1 | tee smoke.log
+          grep -q "SMOKE OK" smoke.log

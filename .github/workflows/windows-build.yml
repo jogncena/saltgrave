@@ -1,0 +1,125 @@
+# Baut bei jedem Push automatisch die Windows-Version von Saltgrave
+# und veröffentlicht sie als GitHub-Release.
+# Fester Download-Link zur jeweils neuesten Version:
+#   https://github.com/jogncena/saltgrave/releases/latest/download/Saltgrave-Windows.zip
+# Läuft bei jedem Push auf main (Art-PRs werden vorher von "Art-PR prüfen" getestet).
+name: Windows-Build
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "art/concepts/**"
+      - "**.md"
+      - "index.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: "4.8"
+
+jobs:
+  windows:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Godot-Cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/godot
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-win-v1
+
+      - name: Godot + Windows-Exportvorlagen installieren
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          BASE=https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          unzip -q Godot_v*.zip && mv "Godot_v${GODOT_VERSION}-stable_linux.x86_64" godot && rm -f *.zip
+          wget -q "$BASE/Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          T=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$T"
+          unzip -q -j Godot_v*_export_templates.tpz 'templates/windows_*_x86_64*' templates/version.txt -d "$T"
+          rm -f *.tpz
+
+      - name: Versionsnummer setzen
+        id: ver
+        run: |
+          BASE="$(tr -d ' \r\n' < game/version.txt)"
+          VER="$BASE.${{ github.run_number }}"
+          SHA="$(git rev-parse --short HEAD)"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          sed -i "s|^config/version=.*|config/version=\"$VER ($SHA)\"|" game/project.godot
+          grep config/version game/project.godot
+
+      - name: Blender installieren
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq blender python3-numpy > /dev/null
+          blender --version | head -1
+
+      - name: 3D-Assets aus art/blender bauen
+        run: python3 tools/build_assets.py
+
+      - name: Asset-Check (Art Bible)
+        run: python3 tools/validate_assets.py game/assets/models
+
+      - name: Projekt importieren
+        run: ~/godot/godot --headless --path game --import
+
+      - name: Rauchtest (Spiel startet, Boot schwimmt, Truhe gibt Beute)
+        run: |
+          timeout 300 ~/godot/godot --headless --path game -- --smoke 2>&1 | tee smoke.log
+          grep -q "SMOKE OK" smoke.log
+
+      - name: Windows exportieren
+        run: |
+          mkdir -p build/windows
+          ~/godot/godot --headless --path game --export-release "Windows Desktop" ../build/windows/Saltgrave.exe
+          test -s build/windows/Saltgrave.exe
+          cp game/LIESMICH.txt build/windows/LIESMICH.txt
+          (cd build/windows && zip -q -9 -r ../../Saltgrave-Windows.zip .)
+          ls -la Saltgrave-Windows.zip
+
+      - name: Build als Artefakt speichern
+        uses: actions/upload-artifact@v4
+        with:
+          name: Saltgrave-Windows-${{ steps.ver.outputs.version }}
+          path: build/windows/
+
+      - name: Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v${{ steps.ver.outputs.version }}"
+          MSG="$(git log -1 --pretty=%s)"
+          cat > notes.md <<EOF
+          **Saltgrave $TAG** – automatischer Windows-Build
+
+          - Branch: \`${{ github.ref_name }}\`
+          - Commit: \`${{ steps.ver.outputs.sha }}\` – $MSG
+
+          **Spielen:** \`Saltgrave-Windows.zip\` herunterladen, entpacken, \`Saltgrave.exe\` starten.
+          Windows-SmartScreen warnt bei unsignierten Indie-Spielen: *Weitere Informationen → Trotzdem ausführen*.
+
+          Fester Link zur jeweils neuesten Version:
+          https://github.com/${{ github.repository }}/releases/latest/download/Saltgrave-Windows.zip
+          EOF
+          gh release create "$TAG" Saltgrave-Windows.zip \
+            --target "${{ github.sha }}" \
+            --title "Saltgrave $TAG (Windows)" \
+            --notes-file notes.md \
+            --latest

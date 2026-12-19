@@ -1,0 +1,227 @@
+{
+ "_info": "Item-Datenbank. class: pirate|ninja|mage|knight|any. slot: melee|ranged|head|face|torso|back|hands|legs|feet|trinket|fruit|consumable. rarity: common|uncommon|rare|epic|legendary|cursed. stats: Werte, die das Item gibt.",
+ "items": [
+  {
+   "id": "wpn_cutlass_rusty",
+   "name": "Rostiges Entermesser",
+   "class": "pirate",
+   "slot": "melee",
+   "rarity": "common",
+   "desc": "Hat schon bessere Tage und schlimmere Hälse gesehen.",
+   "stats": {
+    "melee_dmg": 8
+   }
+  },
+  {
+   "id": "wpn_pistol_flintlock",
+   "name": "Steinschlosspistole",
+   "class": "pirate",
+   "slot": "ranged",
+   "rarity": "common",
+   "desc": "Ein Schuss, dann Pulverdampf und Gebete.",
+   "stats": {
+    "ranged_dmg": 22
+   }
+  },
+  {
+   "id": "wpn_blunderbuss",
+   "name": "Donnerbüchse",
+   "class": "pirate",
+   "slot": "ranged",
+   "rarity": "rare",
+   "desc": "Streut Blei wie ein betrunkener Sämann.",
+   "stats": {
+    "ranged_dmg": 35,
+    "luck": 2
+   }
+  },
+  {
+   "id": "wpn_katana_splinter",
+   "name": "Splitterkatana",
+   "class": "ninja",
+   "slot": "melee",
+   "rarity": "common",
+   "desc": "Die Klinge ist schartig, der Wille nicht.",
+   "stats": {
+    "melee_dmg": 10,
+    "speed": 2
+   }
+  },
+  {
+   "id": "wpn_bow_short",
+   "name": "Nebelbogen",
+   "class": "ninja",
+   "slot": "ranged",
+   "rarity": "common",
+   "desc": "Leise wie Nebel auf dem Wasser.",
+   "stats": {
+    "ranged_dmg": 14
+   }
+  },
+  {
+   "id": "wpn_shuriken_set",
+   "name": "Rabenschwingen-Shuriken",
+   "class": "ninja",
+   "slot": "ranged",
+   "rarity": "rare",
+   "desc": "Sieben Sterne, sieben Wunden.",
+   "stats": {
+    "ranged_dmg": 9,
+    "speed": 3
+   }
+  },
+  {
+   "id": "wpn_wand_driftwood",
+   "name": "Treibholz-Zauberstab",
+   "class": "mage",
+   "slot": "ranged",
+   "rarity": "common",
+   "desc": "Riecht nach Salz und alter Magie.",
+   "stats": {
+    "spell_dmg": 10,
+    "mana": 10
+   }
+  },
+  {
+   "id": "wpn_staff_ash",
+   "name": "Aschenstab",
+   "class": "mage",
+   "slot": "melee",
+   "rarity": "rare",
+   "desc": "Glimmt, wenn man ihn wütend macht.",
+   "stats": {
+    "spell_dmg": 16,
+    "fire_res": 10
+   }
+  },
+  {
+   "id": "wpn_longsword_iron",
+   "name": "Eisernes Langschwert",
+   "class": "knight",
+   "slot": "melee",
+   "rarity": "common",
+   "desc": "Geschmiedet im Eisenhafen, gestempelt vom Orden.",
+   "stats": {
+    "melee_dmg": 12,
+    "armor": 2
+   }
+  },
+  {
+   "id": "clo_head_tricorn_dented",
+   "name": "Verbeulter Dreispitz",
+   "class": "pirate",
+   "slot": "head",
+   "rarity": "common",
+   "desc": "Mit Einschussloch. Nicht vom Vorbesitzer.",
+   "stats": {
+    "armor": 2
+   }
+  },
+  {
+   "id": "trk_compass_cursed",
+   "name": "Verfluchter Kompass",
+   "class": "any",
+   "slot": "trinket",
+   "rarity": "cursed",
+   "desc": "Zeigt nicht nach Norden. Zeigt auf etwas, das dich will.",
+   "stats": {
+    "luck": 10,
+    "ghost_res": -15
+   }
+  },
+  {
+   "id": "con_rum",
+   "name": "Flasche Grog",
+   "class": "any",
+   "slot": "consumable",
+   "rarity": "common",
+   "desc": "Heilt ein wenig. Und ein wenig zu viel.",
+   "stats": {
+    "heal": 25
+   }
+  },
+  {
+   "id": "fruit_ember",
+   "name": "Glutfrucht (unbekannt)",
+   "class": "any",
+   "slot": "fruit",
+   "rarity": "legendary",
+   "desc": "Warm wie ein Herz. Pulsiert. Wer sie isst, wird vom Meer gehasst.",
+   "stats": {}
+  },
+  {
+   "id": "clo_torso_diver_vest",
+   "name": "Taucherweste der Perlenfischer",
+   "class": "any",
+   "slot": "torso",
+   "rarity": "rare",
+   "stats": {
+    "breath": 10,
+    "swim_speed": 5
+   },
+   "desc": "Riecht nach Salz und Glück."
+  },
+  {
+   "id": "clo_back_lantern_coat",
+   "name": "Laternenmantel",
+   "class": "any",
+   "slot": "back",
+   "rarity": "epic",
+   "stats": {
+    "night_vision": 1,
+    "ghost_res": 15,
+    "armor": 4
+   },
+   "desc": "Innen eingenähte Glühwürmchen. Die Toten mögen das nicht."
+  },
+  {
+   "id": "clo_feet_sea_boots",
+   "name": "Salzstiefel",
+   "class": "any",
+   "slot": "feet",
+   "rarity": "uncommon",
+   "stats": {
+    "armor": 2,
+    "speed": 3
+   },
+   "desc": "Rutschfest. Meistens."
+  },
+  {
+   "id": "clo_hands_ninja_wraps",
+   "name": "Nebelbandagen",
+   "class": "ninja",
+   "slot": "hands",
+   "rarity": "rare",
+   "stats": {
+    "melee_dmg": 3,
+    "speed": 4
+   },
+   "desc": "Leise wie fallender Nebel."
+  },
+  {
+   "id": "clo_head_mage_hat_ash",
+   "name": "Aschenhut",
+   "class": "mage",
+   "slot": "head",
+   "rarity": "uncommon",
+   "stats": {
+    "mana": 15,
+    "fire_res": 5
+   },
+   "desc": "Die Krempe glimmt noch."
+  },
+  {
+   "id": "clo_head_drowned_crown",
+   "name": "Krone des Ertrunkenen Admirals",
+   "class": "any",
+   "slot": "head",
+   "rarity": "legendary",
+   "stats": {
+    "armor": 8,
+    "ghost_res": 40,
+    "luck": 5
+   },
+   "desc": "Geisterschiffe zögern, wenn sie dich sehen."
+  }
+ ]
+}
