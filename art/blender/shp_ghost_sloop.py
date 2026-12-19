@@ -433,7 +433,7 @@ def sail(jib):
                 continue
             if any(((i - x) / a) ** 2 + ((j - y) / b) ** 2 < 1 for x, y, a, b in holes):
                 continue
-            if j < (0, 1, 0, 2, 1, 2, 3, 1, 0, 1, 2, 0, 1, 2, 4, 1, 1, 1)[i]:
+            if j < (0, 1, 0, 2, 1, 2, 2, 1, 0, 1, 2, 0, 1, 2, 4, 1, 1, 1)[i]:
                 continue
             if i >= cols - (0, 1, 0, 2, 1, 4, 0, 1, 0, 1, 3, 1, 0, 0, 2, 1, 0)[j]:
                 continue
@@ -464,9 +464,8 @@ def sail(jib):
     obj.modifiers.new("Saum", "SOLIDIFY").thickness = 0.024
     sg.apply_all(obj)
     parts.append(obj)
-    for i in range(7):
-        a, b = i / 7, (i + 1) / 7
-        spar(canvas(0, a, jib), canvas(0, b, jib), 0.034, LIGHT, 6)
+    # Durchgehendes Vorliek ohne übereinanderliegende Stirnflächen.
+    spar(canvas(0, 0, jib), canvas(0, 1, jib), 0.034, LIGHT, 6)
     if jib:
         spar(canvas(1, 0.12, True), (0.516, 7.243, 3.913), 0.035, KELP, 6)
     else:
