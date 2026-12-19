@@ -508,7 +508,8 @@ func _animate(delta: float) -> void:
 			model.play("idle", 0.2)
 			_visual.rotation.y = 0.0
 		State.GRABBED:
-			model.play("hit", 0.1, 0.5)
+			if not model.play("grabbed", 0.1):
+				model.play("hit", 0.1, 0.5)
 
 
 func _build_placeholder(player_class: String) -> void:

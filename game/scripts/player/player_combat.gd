@@ -581,12 +581,16 @@ func defend(atk: Dictionary, attacker: Node3D) -> String:
 		# Deckung gebrochen
 		_guard_broken = 0.9
 		blocking = false
+		if player.model and player.model.play("guard_break", 0.05, 1.0, true):
+			_anim_lock = 0.8
 		Vfx.number(player.global_position + Vector3.UP * 2.2, "Deckung gebrochen!", Palette.color("pirate_red"))
 		return ""
 	return ""
 
 
 func _parry_fx(color: Color) -> void:
+	if player.model and player.model.play("parry", 0.03, 1.0, true):
+		_anim_lock = 0.3
 	var p := player.global_position + Vector3.UP * 1.2 + player.facing_dir() * 0.8
 	Vfx.flash(p, color, 8.0, 9.0, 0.3)
 	Vfx.pop(p, color, 1.2, 0.15)
@@ -652,6 +656,8 @@ void fragment() {
 		l.position = Vector3(0, 1.2, 0)
 		_barrier.add_child(l)
 	_barrier.visible = true
+	if player.model and player.model.play("barrier_cast", 0.05, 1.0, true):
+		_anim_lock = 0.25
 	_barrier.scale = Vector3.ONE * 0.3
 	create_tween().tween_property(_barrier, "scale", Vector3.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	Vfx.burst(player.global_position + Vector3.UP, Palette.color("magic_glow"), 20, 4.0, 0.1, 0.4, -1.0)
@@ -780,7 +786,8 @@ func _process(delta: float) -> void:
 		_pose = {"arm_R": Vector3(-1.2, 0, 0.9), "arm_L": Vector3(-1.0, 0, -0.4)}
 		_pose_w = 1.0
 	elif blocking and player.model:
-		player.model.play("combat_idle", 0.1)
+		if not player.model.play("block", 0.08):
+			player.model.play("combat_idle", 0.1)
 	_tick_combo(delta)
 	if _phase == "" and _bow_charge < 0.0 and not blocking:
 		_pose_w = maxf(0.0, _pose_w - delta * 6.0)

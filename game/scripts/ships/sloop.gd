@@ -65,7 +65,12 @@ func _ready() -> void:
 	_anchor_pos = global_position
 	_anchor_yaw = global_rotation.y
 	var points := PackedVector3Array()
-	var model := AssetLib.instance_model("shp_ghost_sloop" if faction == "ghost" else MODEL_ID)
+	var mid := MODEL_ID
+	if faction == "ghost":
+		mid = "shp_ghost_sloop"
+	elif ai_enemy and AssetLib.has_model("shp_sloop_pirate_enemy"):
+		mid = "shp_sloop_pirate_enemy"
+	var model := AssetLib.instance_model(mid)
 	if model:
 		add_child(model)
 	elif faction == "ghost":
