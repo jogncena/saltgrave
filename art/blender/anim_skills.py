@@ -128,7 +128,26 @@ def storm(rig, idle):
          pose(-12, -9, (87, 30, 43), (88, 30, 46), 0.11))
 
 
+def ember(rig, idle):
+    spark, fireball, pillar = DATA["fruits"]["ember"]["tiers"]
+    cast(rig, idle, spark,
+         pose(2, -23, (53, 63, 81), (24, 53, 42)),
+         pose(-11, 24, (90, 77, 12), (-12, 57, 14)),
+         pose(-15, 32, (67, 74, 22), (-16, 47, 21)))
+    cast(rig, idle, fireball,
+         pose(8, -8, (76, 80, 68), (81, 80, 65), 0.1),
+         pose(-14, 8, (98, 86, 21), (99, 85, 23), 0.06),
+         pose(-23, 18, (91, 56, 13), (85, 52, 18), 0.1),
+         pose(-12, -14, (44, 58, 59), (51, 60, 53), 0.13))
+    cast(rig, idle, pillar,
+         pose(18, -38, (164, 64, 49), (66, 53, 34), 0.02),
+         pose(-56, 23, (32, 84, 6), (-42, 42, 32), 0.27, (2, -39)),
+         pose(-60, 36, (34, 79, 10), (-50, 37, 22), 0.28, (1, -48)),
+         pose(-18, -29, (63, 41, 79), (80, 72, 11), 0.13))
+
+
 if __name__ == "__main__":
     player, ready = actor("pirate")
     storm(player, ready)
+    ember(player, ready)
     base.export(player, "chr_anim_pirate", str(HERE / "chr_anim_pirate.glb"))
