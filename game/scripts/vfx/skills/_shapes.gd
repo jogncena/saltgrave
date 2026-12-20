@@ -95,3 +95,25 @@ static func ground(point: Vector3) -> Vector3:
 	var space := root.get_viewport().world_3d.direct_space_state
 	var ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.3, point + Vector3.DOWN * 4.0, 1)
 	return space.intersect_ray(ray).get("position", point)
+
+
+static func model(parent: Node3D, id: String, tint: Color, additive := true) -> Node3D:
+	var asset := AssetLib.instance_model(id)
+	if not asset:
+		return null
+	for mesh: MeshInstance3D in asset.find_children("*", "MeshInstance3D", true, false):
+		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mesh.material_override = Vfx.glow_mat(tint, additive, 0.65)
+	parent.add_child(asset)
+	return asset
+
+
+## Die Flugbahn, das Licht und der auslaufende Schweif gehören weiterhin Projectile.
+static func projectile(node: Node3D, count: int, width: float, life: float) -> void:
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			child.visible = false
+		elif child is CPUParticles3D:
+			child.amount = count
+			child.lifetime = life
+			child.mesh.size = Vector2.ONE * width

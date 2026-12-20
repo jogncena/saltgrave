@@ -25,9 +25,9 @@
    {"id": "storm_bolt", "name": "Blitz", "type": "chain", "cast": 0.45, "recover": 0.4, "energy": 22, "cd": 3.0, "dmg": 30, "range": 20, "jumps": 2, "stun": 0.5, "anim": "cast_storm_2", "element": "storm"},
    {"id": "storm_thunder", "name": "Donner", "type": "strike", "cast": 0.9, "recover": 0.7, "energy": 45, "cd": 10.0, "dmg": 85, "radius": 6.0, "delay": 0.5, "stun": 1.5, "anim": "cast_storm_3", "element": "storm"}]},
   "ember": {"name": "Glutfrucht", "tiers": [
-   {"id": "ember_spark", "name": "Funke", "type": "projectile", "cast": 0.2, "recover": 0.3, "energy": 8, "cd": 0.6, "dmg": 16, "speed": 40, "anim": "cast_bolt", "element": "fire"},
-   {"id": "ember_fireball", "name": "Feuerball", "type": "projectile", "cast": 0.55, "recover": 0.45, "energy": 22, "cd": 2.6, "dmg": 40, "speed": 24, "aoe": 3.5, "anim": "cast_fireball", "element": "fire"},
-   {"id": "ember_pillar", "name": "Flammensäule", "type": "pillar", "cast": 0.85, "recover": 0.6, "energy": 45, "cd": 10.0, "dmg": 22, "ticks": 5, "radius": 3.2, "anim": "cast_fireball", "element": "fire"}]},
+   {"id": "ember_spark", "name": "Funke", "type": "projectile", "cast": 0.2, "recover": 0.3, "energy": 8, "cd": 0.6, "dmg": 16, "speed": 40, "anim": "cast_ember_1", "element": "fire"},
+   {"id": "ember_fireball", "name": "Feuerball", "type": "projectile", "cast": 0.55, "recover": 0.45, "energy": 22, "cd": 2.6, "dmg": 40, "speed": 24, "aoe": 3.5, "anim": "cast_ember_2", "element": "fire"},
+   {"id": "ember_pillar", "name": "Flammensäule", "type": "pillar", "cast": 0.85, "recover": 0.6, "energy": 45, "cd": 10.0, "dmg": 22, "ticks": 5, "radius": 3.2, "anim": "cast_ember_3", "element": "fire"}]},
   "frost": {"name": "Frostfrucht", "tiers": [
    {"id": "frost_shards", "name": "Frostsplitter", "type": "projectile", "cast": 0.25, "recover": 0.35, "energy": 10, "cd": 1.0, "dmg": 10, "speed": 38, "pellets": 3, "spread": 8.0, "slow": 1.5, "anim": "cast_bolt", "element": "frost"},
    {"id": "frost_lance_fruit", "name": "Eislanze", "type": "projectile", "cast": 0.6, "recover": 0.4, "energy": 22, "cd": 3.0, "dmg": 45, "speed": 50, "pierce": 4, "slow": 2.5, "anim": "cast_bolt", "element": "frost"},
